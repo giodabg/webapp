@@ -1,0 +1,1394 @@
+<!DOCTYPE html>
+<html lang="it" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lab Telecomunicazioni: Dal Microfono alla Linea Analogica</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        slate: {
+                            850: '#151e2e',
+                            900: '#0f172a',
+                            950: '#090d16',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #090d16;
+            color: #e2e8f0;
+            overflow-x: hidden;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+        .glow-amber {
+            box-shadow: 0 0 15px rgba(245, 158, 11, 0.25);
+        }
+        .glow-cyan {
+            box-shadow: 0 0 15px rgba(6, 182, 212, 0.25);
+        }
+        .grid-bg {
+            background-size: 24px 24px;
+            background-image: 
+                linear-gradient(to right, rgba(51, 65, 85, 0.15) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(51, 65, 85, 0.15) 1px, transparent 1px);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
+
+    <!-- Header / Barra Superiore -->
+    <header class="border-b border-slate-800 bg-slate-900/90 backdrop-blur-md sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500/20 to-cyan-500/20 border border-slate-700 flex items-center justify-center">
+                    <svg class="w-6 h-6 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-base sm:text-lg font-bold tracking-tight text-white flex items-center gap-2">
+                        TelecomLab <span class="text-xs font-mono px-2 py-0.5 rounded bg-slate-800 text-cyan-400 border border-slate-700">VoIP → PSTN</span>
+                    </h1>
+                    <p class="text-xs text-slate-400">Analisi di Informazione vs Mezzo Trasmissivo (Analogico & Digitale)</p>
+                </div>
+            </div>
+
+            <!-- Controlli Globali -->
+            <div class="flex flex-wrap items-center gap-2">
+                <button id="btn-play-pause" class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold flex items-center gap-2 transition shadow-lg shadow-emerald-900/30 cursor-pointer">
+                    <span id="icon-play">⏸</span>
+                    <span id="text-play">Pausa</span>
+                </button>
+
+                <button id="btn-step" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs sm:text-sm font-medium flex items-center gap-1.5 transition cursor-pointer" title="Avanza passo dopo passo lungo la catena">
+                    <span>⏭</span> Passo-Passo
+                </button>
+
+                <div class="flex items-center bg-slate-850 rounded-lg border border-slate-700 p-1">
+                    <button id="speed-slow" class="px-2.5 py-1 rounded text-xs font-medium text-slate-400 hover:text-white transition cursor-pointer">Lenta</button>
+                    <button id="speed-normal" class="px-2.5 py-1 rounded text-xs font-medium bg-slate-700 text-white shadow cursor-pointer">Normale</button>
+                </div>
+
+                <button id="btn-audio" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs sm:text-sm font-medium flex items-center gap-1.5 transition cursor-pointer">
+                    <span id="audio-icon">🔇</span>
+                    <span id="audio-text">Audio Off</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-5 flex flex-col gap-5">
+
+        <!-- Barra Parametri Sorgente & Legenda Rapida -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <!-- Controlli Sorgente Vocale -->
+            <div class="lg:col-span-7 bg-slate-900/80 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between gap-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-pulse"></span>
+                        <h2 class="text-sm font-semibold text-slate-200">1. Sorgente Vocale (Generatore Segnale)</h2>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5" id="voice-presets">
+                        <button data-preset="speech" class="preset-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-amber-500/20 text-amber-300 border border-amber-500/40 cursor-pointer">Parola Simulata</button>
+                        <button data-preset="bass" class="preset-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800 text-slate-400 border border-slate-700 hover:text-white cursor-pointer">Voce Grave (180Hz)</button>
+                        <button data-preset="treble" class="preset-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800 text-slate-400 border border-slate-700 hover:text-white cursor-pointer">Voce Acuta (850Hz)</button>
+                        <button data-preset="tone" class="preset-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800 text-slate-400 border border-slate-700 hover:text-white cursor-pointer">Tono Puro (440Hz)</button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-slate-400">Frequenza Fondamentale</span>
+                            <span id="freq-val" class="font-mono text-amber-400 font-semibold">320 Hz</span>
+                        </div>
+                        <input id="slider-freq" type="range" min="120" max="1200" value="320" class="w-full accent-amber-500 bg-slate-800 h-1.5 rounded-lg cursor-pointer">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-slate-400">Ampiezza / Volume Voce</span>
+                            <span id="amp-val" class="font-mono text-amber-400 font-semibold">75%</span>
+                        </div>
+                        <input id="slider-amp" type="range" min="20" max="100" value="75" class="w-full accent-amber-500 bg-slate-800 h-1.5 rounded-lg cursor-pointer">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Matrice Didattica Informazione vs Mezzo -->
+            <div class="lg:col-span-5 bg-slate-900/80 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between">
+                <div class="flex items-center justify-between mb-2">
+                    <h2 class="text-sm font-semibold text-slate-200">Matrice Concettuale: Info vs Mezzo</h2>
+                    <span class="text-[11px] text-slate-400">Evidenziazione stadio attivo</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2 text-xs">
+                    <div id="matrix-aa" class="p-2 rounded-xl border border-amber-500/40 bg-amber-500/10 transition-all">
+                        <div class="font-semibold text-amber-300 flex items-center justify-between">
+                            <span>Info Analogica</span>
+                            <span class="text-[10px] px-1.5 py-0.2 rounded bg-amber-500/20">Aria / PSTN</span>
+                        </div>
+                        <div class="text-slate-300 mt-0.5">Mezzo <span class="text-amber-400 font-semibold">Analogico</span></div>
+                    </div>
+                    <div id="matrix-da" class="p-2 rounded-xl border border-slate-700 bg-slate-800/60 transition-all">
+                        <div class="font-semibold text-cyan-300 flex items-center justify-between">
+                            <span>Info Digitale</span>
+                            <span class="text-[10px] px-1.5 py-0.2 rounded bg-cyan-500/20">Wi-Fi Radio</span>
+                        </div>
+                        <div class="text-slate-300 mt-0.5">Mezzo <span class="text-amber-400 font-semibold">Analogico</span></div>
+                    </div>
+                    <div id="matrix-dd" class="p-2 rounded-xl border border-slate-700 bg-slate-800/60 transition-all">
+                        <div class="font-semibold text-cyan-300 flex items-center justify-between">
+                            <span>Info Digitale</span>
+                            <span class="text-[10px] px-1.5 py-0.2 rounded bg-cyan-500/20">Bus PC / RAM</span>
+                        </div>
+                        <div class="text-slate-300 mt-0.5">Mezzo <span class="text-cyan-400 font-semibold">Digitale</span></div>
+                    </div>
+                    <div id="matrix-ad" class="p-2 rounded-xl border border-slate-800 bg-slate-900/40 opacity-60">
+                        <div class="font-semibold text-slate-400 flex items-center justify-between">
+                            <span>Info Analogica</span>
+                            <span class="text-[10px] px-1.5 py-0.2 rounded bg-slate-800">Non usato qui</span>
+                        </div>
+                        <div class="text-slate-500 mt-0.5">Mezzo Digitale (es. PAM)</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Schema Interattivo del Percorso di Trasmissione (Canvas Principale) -->
+        <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl relative overflow-hidden">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div>
+                    <h2 class="text-sm sm:text-base font-bold text-white">Catena di Trasmissione End-to-End</h2>
+                    <p class="text-xs text-slate-400">Clicca su un <span class="text-cyan-400 font-medium">nodo</span> o su un <span class="text-amber-400 font-medium">canale di collegamento</span> per ispezionare il segnale nell'oscilloscopio</p>
+                </div>
+                <div class="flex items-center gap-4 text-xs">
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-3 h-3 rounded-full bg-amber-500 inline-block"></span>
+                        <span class="text-slate-300">Natura Analogica</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span class="w-3 h-3 rounded-full bg-cyan-400 inline-block"></span>
+                        <span class="text-slate-300">Natura Digitale</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Contenitore Canvas Responsivo -->
+            <div id="pipeline-container" class="w-full h-[380px] sm:h-[430px] rounded-xl bg-slate-950 border border-slate-800/80 grid-bg relative cursor-pointer">
+                <canvas id="pipeline-canvas" class="w-full h-full block rounded-xl"></canvas>
+            </div>
+
+            <!-- Barra Selezione Rapida Stadi (utile su mobile e per navigazione immediata) -->
+            <div class="mt-3 flex items-center gap-1.5 overflow-x-auto pb-1" id="stage-pills">
+                <!-- Generato dinamicamente via JS -->
+            </div>
+        </section>
+
+        <!-- Pannello Inferiore: Oscilloscopio Live + Spiegazione Didattica -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <!-- Oscilloscopio / Analizzatore di Segnale -->
+            <div class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col gap-3 shadow-lg">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+                    <div>
+                        <span class="text-[11px] font-mono uppercase tracking-wider text-slate-400">Strumento di Misura Live</span>
+                        <h3 id="scope-title" class="text-base font-bold text-white">1. Aria (Voce → Microfono)</h3>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <div id="badge-info" class="px-2.5 py-1 rounded-lg text-xs font-semibold border bg-amber-500/15 text-amber-300 border-amber-500/40">
+                            Info: ANALOGICA
+                        </div>
+                        <div id="badge-medium" class="px-2.5 py-1 rounded-lg text-xs font-semibold border bg-amber-500/15 text-amber-300 border-amber-500/40">
+                            Mezzo: ANALOGICO
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Canvas Oscilloscopio -->
+                <div class="w-full h-52 sm:h-60 bg-slate-950 rounded-xl border border-slate-800 relative overflow-hidden">
+                    <canvas id="scope-canvas" class="w-full h-full block"></canvas>
+                    <!-- Etichette assi oscilloscopio -->
+                    <div id="scope-axis-y" class="absolute top-2 left-2.5 text-[10px] font-mono text-slate-500 bg-slate-950/80 px-1.5 rounded">Ampiezza / Tensione</div>
+                    <div id="scope-axis-x" class="absolute bottom-2 right-2.5 text-[10px] font-mono text-slate-500 bg-slate-950/80 px-1.5 rounded">Tempo (ms)</div>
+                    <div id="scope-bitstream" class="hidden absolute top-2 right-2.5 text-xs font-mono text-cyan-300 bg-slate-900/90 border border-cyan-500/30 px-2 py-1 rounded">
+                        Bit: <span id="bit-sequence" class="tracking-widest font-bold">01101001</span>
+                    </div>
+                </div>
+
+                <!-- Parametri tecnici misurati nello stadio -->
+                <div class="grid grid-cols-3 gap-2 text-center bg-slate-950/60 p-2.5 rounded-xl border border-slate-800/80">
+                    <div>
+                        <div class="text-[11px] text-slate-400">Grandezza Fisica</div>
+                        <div id="stat-physical" class="text-xs sm:text-sm font-mono font-semibold text-slate-200 mt-0.5">Pressione Acustica</div>
+                    </div>
+                    <div class="border-x border-slate-800">
+                        <div class="text-[11px] text-slate-400">Banda / Frequenza</div>
+                        <div id="stat-freq" class="text-xs sm:text-sm font-mono font-semibold text-slate-200 mt-0.5">300 - 3400 Hz</div>
+                    </div>
+                    <div>
+                        <div class="text-[11px] text-slate-400">Codifica / Stato</div>
+                        <div id="stat-encoding" class="text-xs sm:text-sm font-mono font-semibold text-slate-200 mt-0.5">Onda Continua</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Scheda Didattica Approfondita -->
+            <div class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between gap-4 shadow-lg">
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-mono bg-slate-800 text-slate-300 border border-slate-700" id="step-indicator">Stadio 1 di 11</span>
+                        <span class="text-xs text-slate-400">Analisi Teorica</span>
+                    </div>
+                    <h3 id="edu-heading" class="text-lg font-bold text-white mb-2">Propagazione Acustica nell'Aria</h3>
+                    <p id="edu-description" class="text-sm text-slate-300 leading-relaxed mb-4">
+                        La voce umana genera variazioni continue della pressione dell'aria. Sia l'informazione (il suono della voce, che può assumere infiniti valori continui nel tempo) sia il mezzo trasmissivo (l'aria) sono di natura puramente analogica.
+                    </p>
+
+                    <!-- Box Punto Chiave -->
+                    <div id="edu-highlight-box" class="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200 leading-relaxed">
+                        <strong class="block text-amber-400 mb-1 uppercase tracking-wide text-[11px]">💡 Concetto Chiave</strong>
+                        <span id="edu-keypoint">In un segnale analogico ogni minima variazione dell'onda corrisponde a una variazione dell'informazione trasportata.</span>
+                    </div>
+                </div>
+
+                <!-- Navigazione tra stadi e confronto audio -->
+                <div class="pt-3 border-t border-slate-800 flex flex-col gap-2.5">
+                    <div class="flex items-center justify-between text-xs text-slate-400">
+                        <span>Ascolta segnale in questo stadio:</span>
+                        <span id="audio-stage-label" class="font-mono text-cyan-400">Voce Originale (Pulita)</span>
+                    </div>
+                    <div class="flex gap-2">
+                        <button id="btn-prev-stage" class="flex-1 py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition cursor-pointer">
+                            ← Precedente
+                        </button>
+                        <button id="btn-next-stage" class="flex-1 py-2 px-3 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold shadow-lg shadow-cyan-900/30 transition cursor-pointer">
+                            Successivo →
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-800/80 py-3 px-4 text-center text-xs text-slate-500">
+        Simulatore didattico di Fondamenti di Telecomunicazioni • Flusso VoIP su rete POTS/PSTN analogica (escluso canale dati ADSL)
+    </footer>
+
+    <script>
+        /**
+         * ARCHITETTURA E STATO DELLA SIMULAZIONE
+         * --------------------------------------
+         * Catena completa end-to-end a 11 stadi:
+         * 1. Uomo con bocca (Sorgente) -> 2. Onde sonore (Aria) -> 3. Microfono (Trasduttore) ->
+         * 4. Cavo al PC (Segnale elettrico analogico) -> 5. PC (ADC & Wi-Fi) ->
+         * 6. Onde Wi-Fi (Etere) -> 7. Router/Splitter -> 8. Canale Telefonico (Doppino POTS, No ADSL) ->
+         * 9. Rete PSTN (Centrale) -> 10. Telefono Destinatario -> 11. Onde Sonore & Uomo con Orecchie
+         */
+        const STAGES = [
+            {
+                id: 'speaker_mouth',
+                shortName: '1. Parlante (Bocca)',
+                type: 'node',
+                title: '1. Sorgente: Uomo con Bocca (Apparato Fonatorio)',
+                infoType: 'analog',
+                mediumType: 'analog',
+                matrixKey: 'matrix-aa',
+                physical: 'Vibrazione corde vocali',
+                freqBand: '80 Hz - 8 kHz (Voce umana)',
+                encoding: 'Sorgente acustica continua',
+                audioMode: 'original',
+                audioLabel: 'Voce Umana alla Sorgente',
+                heading: 'Generazione dell\'Informazione Vocale',
+                description: 'La comunicazione ha inizio dalle corde vocali del parlante che vibrano modulando il flusso d\'aria in uscita dalla bocca. L\'informazione generata è intrinsecamente analogica: varia in modo continuo nel tempo e nell\'ampiezza.',
+                keypoint: 'L\'essere umano produce esclusivamente segnali analogici continui, non sequenze discrete di bit.'
+            },
+            {
+                id: 'air_channel_tx',
+                shortName: '2. Onde Sonore (Aria)',
+                type: 'channel',
+                title: '2. Canale Aria: Onde Sonore verso il Microfono',
+                infoType: 'analog',
+                mediumType: 'analog',
+                matrixKey: 'matrix-aa',
+                physical: 'Onde di pressione acustica',
+                freqBand: '80 Hz - 8 kHz (Banda vocale)',
+                encoding: 'Onda longitudinale continua',
+                audioMode: 'original',
+                audioLabel: 'Propagazione Acustica in Aria',
+                heading: 'Informazione Analogica su Mezzo Analogico (Aria)',
+                description: 'Le onde sonore si propagano nell\'aria attraverso compressioni e rarefazioni delle molecole fino a raggiungere la capsula del microfono. Sia l\'informazione sia il mezzo fisico (aria) sono analogici.',
+                keypoint: 'Velocità di propagazione nell\'aria: circa 343 m/s. Nessuna conversione elettrica o digitale è ancora avvenuta.'
+            },
+            {
+                id: 'microphone_node',
+                shortName: '3. Microfono',
+                type: 'node',
+                title: '3. Microfono (Trasduttore Acustico-Elettrico)',
+                infoType: 'analog',
+                mediumType: 'analog',
+                matrixKey: 'matrix-aa',
+                physical: 'Membrana & Bobina/Condensatore',
+                freqBand: '80 Hz - 8 kHz',
+                encoding: 'Trasduzione in tensione (mV)',
+                audioMode: 'original',
+                audioLabel: 'Uscita Microfonica Analogica',
+                heading: 'Trasduzione da Onda Sonora a Segnale Elettrico',
+                description: 'La pressione dell\'aria fa vibrare la membrana del microfono. Il trasduttore converte questa vibrazione meccanica in una debole tensione elettrica analogica (nell\'ordine dei millivolt) che ricalca fedelmente la forma dell\'onda sonora.',
+                keypoint: 'Attenzione: in uscita dal microfono il segnale è già elettrico, ma è ancora 100% ANALOGICO!'
+            },
+            {
+                id: 'mic_cable',
+                shortName: '4. Cavo al PC',
+                type: 'channel',
+                title: '4. Collegamento Fisico: Cavo Audio verso il PC',
+                infoType: 'analog',
+                mediumType: 'analog',
+                matrixKey: 'matrix-aa',
+                physical: 'Corrente/Tensione su conduttore',
+                freqBand: 'Banda base audio analogica',
+                encoding: 'Segnale elettrico continuo',
+                audioMode: 'original',
+                audioLabel: 'Segnale Analogico su Cavo Jack',
+                heading: 'Trasporto Elettrico Analogico sul Cavo',
+                description: 'Lungo il cavetto schermato (es. jack TRS da 3.5 mm) che collega il microfono all\'ingresso della scheda audio del PC viaggia una tensione elettrica continua. L\'informazione è analogica e il mezzo trasmissivo (il filo di rame) trasporta un segnale analogico.',
+                keypoint: 'Solo una volta entrato nella scheda audio del PC il convertitore ADC (Analog-to-Digital Converter) trasformerà questo segnale in bit.'
+            },
+            {
+                id: 'pc_adc_wifi',
+                shortName: '5. PC (ADC & Wi-Fi)',
+                type: 'node',
+                title: '5. PC: Campionamento ADC & Scheda Wi-Fi',
+                infoType: 'digital',
+                mediumType: 'digital',
+                matrixKey: 'matrix-dd',
+                physical: 'ADC + Elaborazione CPU/NIC',
+                freqBand: 'Campionamento 8 kHz (PCM)',
+                encoding: 'Pacchetti IP / Bit (0 e 1)',
+                audioMode: 'quantized',
+                audioLabel: 'Voce Campionata Digitale (PCM)',
+                heading: 'Digitalizzazione (ADC) e Creazione Pacchetti VoIP',
+                description: 'Dentro il PC avvengono due passaggi chiave: 1) La scheda audio (ADC) campiona e quantizza il segnale analogico proveniente dal cavo trasformandolo in bit (0 e 1). 2) Il client VoIP impacchetta i bit e li passa alla scheda Wi-Fi per modularli su onda radio.',
+                keypoint: 'Nei bus interni del PC l\'informazione è digitale su supporto digitale. Subito dopo l\'antenna Wi-Fi modulerà i bit su portante analogica.'
+            },
+            {
+                id: 'wifi_air',
+                shortName: '6. Onde Wi-Fi',
+                type: 'channel',
+                title: '6. Canale Wireless: Onde Radio Wi-Fi nell\'Etere',
+                infoType: 'digital',
+                mediumType: 'analog',
+                matrixKey: 'matrix-da',
+                physical: 'Onda Elettromagnetica (RF)',
+                freqBand: '2.4 GHz / 5 GHz (QAM)',
+                encoding: 'Portante analogica modulata',
+                audioMode: 'quantized',
+                audioLabel: 'Trasporto Pacchetti Digitale',
+                heading: 'Informazione Digitale su Mezzo Analogico!',
+                description: 'Nell\'etere tra il PC e il router viaggiano onde elettromagnetiche analogiche ad alta frequenza (2.4 GHz), la cui ampiezza e fase vengono modulate (QAM) per rappresentare gli 0 e gli 1 dei pacchetti VoIP.',
+                keypoint: 'Concetto fondamentale: l\'informazione trasportata è DIGITALE (bit), ma il mezzo trasmissivo (spazio libero/onde radio) è ANALOGICO.'
+            },
+            {
+                id: 'router_splitter',
+                shortName: '7. Router / Splitter',
+                type: 'node',
+                title: '7. Router/Modem VoIP & Splitter (DAC → POTS)',
+                infoType: 'analog',
+                mediumType: 'analog',
+                matrixKey: 'matrix-aa',
+                physical: 'Demodulatore + DAC + Filtro',
+                freqBand: '300 Hz - 3400 Hz (No ADSL)',
+                encoding: 'Conversione Digitale-Analogico',
+                audioMode: 'pots',
+                audioLabel: 'Uscita Analogica Porta TEL/FXS',
+                heading: 'Riconversione DAC ed Esclusione Canale ADSL',
+                description: 'Il router riceve i pacchetti dal Wi-Fi e, tramite il circuito DAC (Digital-to-Analog Converter) della porta telefonica FXS, riconverte i bit in una tensione elettrica analogica in banda vocale (300–3400 Hz), isolando ed escludendo il canale dati ADSL ad alta frequenza.',
+                keypoint: 'Il canale ADSL non partecipa a questa chiamata: la fonia viene instradata esclusivamente sul circuito analogico POTS.'
+            },
+            {
+                id: 'tel_channel',
+                shortName: '8. Canale Telefonico',
+                type: 'channel',
+                title: '8. Canale Telefonico: Doppino in Rame (Banda Base)',
+                infoType: 'analog',
+                mediumType: 'analog',
+                matrixKey: 'matrix-aa',
+                physical: 'Doppino intrecciato in rame',
+                freqBand: '300 Hz - 3400 Hz (Banda POTS)',
+                encoding: 'Segnale elettrico analogico',
+                audioMode: 'pots',
+                audioLabel: 'Segnale Telefonico su Doppino',
+                heading: 'Informazione Analogica su Mezzo Analogico (Rame)',
+                description: 'Sul doppino telefonico in rame viaggia una tensione elettrica analogica continua che rappresenta la voce filtrata tra 300 e 3400 Hz (banda telefonica standard). Lo spettro ADSL sopra i 25 kHz rimane inutilizzato.',
+                keypoint: 'Sia l\'informazione sia il canale fisico in banda base sono analogici.'
+            },
+            {
+                id: 'pstn_network',
+                shortName: '9. Rete PSTN',
+                type: 'node',
+                title: '9. Rete PSTN (Centrale Telefonica & Commutazione)',
+                infoType: 'analog',
+                mediumType: 'analog',
+                matrixKey: 'matrix-aa',
+                physical: 'Centrale di commutazione',
+                freqBand: '300 Hz - 3400 Hz',
+                encoding: 'Circuito dedicato end-to-end',
+                audioMode: 'pots',
+                audioLabel: 'Instradamento Centrale PSTN',
+                heading: 'Commutazione di Circuito nella Rete Telefonica',
+                description: 'La rete telefonica pubblica commutata (PSTN) instrada la chiamata verso l\'utenza chiamata mantenendo la compatibilità con la fonia analogica in banda vocale 300–3400 Hz fino all\'ultimo miglio del destinatario.',
+                keypoint: 'La rete PSTN garantisce un percorso dedicato a bassa latenza per la conversazione vocale.'
+            },
+            {
+                id: 'dest_phone',
+                shortName: '10. Telefono Destinatario',
+                type: 'node',
+                title: '10. Apparecchio Telefonico del Destinatario',
+                infoType: 'analog',
+                mediumType: 'analog',
+                matrixKey: 'matrix-aa',
+                physical: 'Capsula ricevente (Altoparlante)',
+                freqBand: '300 Hz - 3400 Hz',
+                encoding: 'Trasduzione Elettro-Acustica',
+                audioMode: 'pots',
+                audioLabel: 'Altoparlante Cornetta Ricevente',
+                heading: 'Trasduzione da Segnale Elettrico a Onda Sonora',
+                description: 'La tensione analogica proveniente dalla linea telefonica alimenta la bobina dell\'altoparlante nella cornetta del destinatario. Il campo magnetico variabile fa vibrare la membrana riproducendo il suono.',
+                keypoint: 'Trasduzione inversa rispetto al microfono: da energia elettrica analogica a energia meccanica/acustica.'
+            },
+            {
+                id: 'dest_ear_waves',
+                shortName: '11. Onde & Ascolto (Orecchie)',
+                type: 'channel',
+                title: '11. Onde Sonore in Aria → Uomo con Orecchie (Destinatario)',
+                infoType: 'analog',
+                mediumType: 'analog',
+                matrixKey: 'matrix-aa',
+                physical: 'Aria → Timpano & Orecchio interno',
+                freqBand: '300 Hz - 3400 Hz',
+                encoding: 'Onda acustica → Impulsi neurali',
+                audioMode: 'pots',
+                audioLabel: 'Voce Ascoltata dal Destinatario',
+                heading: 'Propagazione Finale in Aria e Ricezione Uditiva',
+                description: 'L\'altoparlante del telefono genera onde sonore analogiche nell\'aria che raggiungono le orecchie dell\'interlocutore, facendo vibrare il timpano. Il ciclo comunicativo analogico → digitale → analogico è completato.',
+                keypoint: 'Percorso completo: Bocca (A) → Aria (A) → Mic (A) → Cavo (A) → PC/ADC (D) → Wi-Fi (D su A) → Router/DAC (A) → Doppino (A) → PSTN (A) → Telefono (A) → Aria (A) → Orecchie (A).'
+            }
+        ];
+
+        // Stato globale dell'applicazione
+        const state = {
+            isPlaying: true,
+            speed: 1.0, // 0.35 lenta, 1.0 normale
+            selectedStageIndex: 0,
+            hoveredStageIndex: -1,
+            time: 0,
+            packetProgress: 0, // 0 -> 1 lungo l'intera catena
+            preset: 'speech',
+            baseFreq: 320,
+            amplitude: 0.75,
+            audioEnabled: false,
+            currentBits: [0, 1, 1, 0, 1, 0, 0, 1, 1, 0, 1, 1, 0, 0, 1, 0],
+            bitTimer: 0
+        };
+
+        // Riferimenti DOM
+        const pipelineCanvas = document.getElementById('pipeline-canvas');
+        const pipelineCtx = pipelineCanvas.getContext('2d');
+        const scopeCanvas = document.getElementById('scope-canvas');
+        const scopeCtx = scopeCanvas.getContext('2d');
+
+        // Audio Web API Context
+        let audioCtx = null;
+        let oscillator = null;
+        let gainNode = null;
+        let bandpassFilter = null;
+        let bitCrusherNode = null;
+
+        /**
+         * INIZIALIZZAZIONE AUDIO WEB API (Sintetizzatore didattico)
+         * Permette di ascoltare la differenza timbrica tra voce originale,
+         * campionata e filtrata in banda telefonica POTS (300-3400 Hz).
+         */
+        function toggleAudio() {
+            const btnIcon = document.getElementById('audio-icon');
+            const btnText = document.getElementById('audio-text');
+
+            if (!state.audioEnabled) {
+                try {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    if (!audioCtx) {
+                        audioCtx = new AudioContext();
+                    }
+                    if (audioCtx.state === 'suspended') {
+                        audioCtx.resume();
+                    }
+
+                    oscillator = audioCtx.createOscillator();
+                    bandpassFilter = audioCtx.createBiquadFilter();
+                    gainNode = audioCtx.createGain();
+
+                    oscillator.type = 'sawtooth';
+                    oscillator.frequency.setValueAtTime(state.baseFreq, audioCtx.currentTime);
+
+                    bandpassFilter.type = 'bandpass';
+                    bandpassFilter.frequency.setValueAtTime(1200, audioCtx.currentTime);
+                    bandpassFilter.Q.setValueAtTime(0.7, audioCtx.currentTime);
+
+                    gainNode.gain.setValueAtTime(0.06 * state.amplitude, audioCtx.currentTime);
+
+                    oscillator.connect(bandpassFilter);
+                    bandpassFilter.connect(gainNode);
+                    gainNode.connect(audioCtx.destination);
+                    oscillator.start();
+
+                    state.audioEnabled = true;
+                    btnIcon.textContent = '🔊';
+                    btnText.textContent = 'Audio On';
+                    document.getElementById('btn-audio').classList.add('border-cyan-500/50', 'text-cyan-300');
+                } catch (e) {
+                    console.warn('Web Audio API non disponibile:', e);
+                }
+            } else {
+                if (oscillator) {
+                    try { oscillator.stop(); oscillator.disconnect(); } catch (e) {}
+                    oscillator = null;
+                }
+                state.audioEnabled = false;
+                btnIcon.textContent = '🔇';
+                btnText.textContent = 'Audio Off';
+                document.getElementById('btn-audio').classList.remove('border-cyan-500/50', 'text-cyan-300');
+            }
+        }
+
+        function updateAudioSound(t) {
+            if (!state.audioEnabled || !audioCtx || !oscillator || !gainNode) return;
+            const stage = STAGES[state.selectedStageIndex];
+            const now = audioCtx.currentTime;
+
+            // Modulazione naturale se "parola simulata"
+            let freq = state.baseFreq;
+            let envelope = state.amplitude;
+
+            if (state.preset === 'speech') {
+                freq = state.baseFreq * (1 + 0.28 * Math.sin(t * 4.5) + 0.15 * Math.cos(t * 11));
+                envelope = state.amplitude * (0.55 + 0.45 * Math.max(0, Math.sin(t * 5.2)));
+            }
+
+            if (stage.audioMode === 'original') {
+                oscillator.type = 'triangle';
+                bandpassFilter.type = 'lowpass';
+                bandpassFilter.frequency.setTargetAtTime(6000, now, 0.05);
+            } else if (stage.audioMode === 'quantized') {
+                // Effetto leggermente più squadrato per simulare quantizzazione digitale
+                oscillator.type = 'square';
+                bandpassFilter.type = 'lowpass';
+                bandpassFilter.frequency.setTargetAtTime(3600, now, 0.05);
+            } else if (stage.audioMode === 'pots') {
+                // Banda telefonica stretta 300 - 3400 Hz
+                oscillator.type = 'sawtooth';
+                bandpassFilter.type = 'bandpass';
+                bandpassFilter.frequency.setTargetAtTime(1350, now, 0.05);
+                bandpassFilter.Q.setTargetAtTime(1.1, now, 0.05);
+            }
+
+            oscillator.frequency.setTargetAtTime(freq, now, 0.03);
+            const vol = state.isPlaying ? (0.05 * envelope) : 0;
+            gainNode.gain.setTargetAtTime(vol, now, 0.04);
+        }
+
+        /**
+         * GENERAZIONE FORMA D'ONDA VOCALE SINTETICA
+         * Restituisce un valore normalizzato [-1, 1] dato il tempo x
+         */
+        function getVoiceSample(x) {
+            const f = state.baseFreq / 180; // Fattore scala visivo
+            const amp = state.amplitude;
+
+            if (state.preset === 'tone') {
+                return amp * Math.sin(x * f * 2.2);
+            } else if (state.preset === 'bass') {
+                return amp * (0.75 * Math.sin(x * f * 1.5) + 0.25 * Math.sin(x * f * 3.0));
+            } else if (state.preset === 'treble') {
+                return amp * (0.7 * Math.sin(x * f * 3.2) + 0.3 * Math.cos(x * f * 6.4));
+            } else {
+                // Parola simulata: inviluppo sillabico + armoniche vocali
+                const syllable = 0.55 + 0.45 * Math.sin(x * 0.45 + state.time * 1.5);
+                const wave = 0.6 * Math.sin(x * f * 2.0) +
+                             0.28 * Math.sin(x * f * 4.1 + 0.5) +
+                             0.12 * Math.cos(x * f * 6.3);
+                return amp * syllable * wave;
+            }
+        }
+
+        /**
+         * GESTIONE RESIZE RESPONSIVO DEI CANVAS
+         */
+        function resizeCanvases() {
+            const dpr = window.devicePixelRatio || 1;
+
+            const pRect = pipelineCanvas.parentElement.getBoundingClientRect();
+            pipelineCanvas.width = pRect.width * dpr;
+            pipelineCanvas.height = pRect.height * dpr;
+            pipelineCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            const sRect = scopeCanvas.parentElement.getBoundingClientRect();
+            scopeCanvas.width = sRect.width * dpr;
+            scopeCanvas.height = sRect.height * dpr;
+            scopeCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        window.addEventListener('resize', resizeCanvases);
+
+        /**
+         * CALCOLO COORDINATE DEI NODI E CANALI NEL DIAGRAMMA PRINCIPALE
+         * Layout a serpentina (S-flow su 2 righe) con 8 nodi e 7 tratti di collegamento:
+         * Riga 1 (Sinistra → Destra):
+         *   [0: Uomo Bocca] --(Onde Sonore)--> [1: Microfono] --(Cavo PC)--> [2: PC / Wi-Fi] --(Onde Wi-Fi)--> [3: Router/Splitter]
+         * Riga 2 (Destra → Sinistra):
+         *   [3: Router/Splitter] --(Canale Tel. POTS / No ADSL)--> [4: Rete PSTN] --(Linea)--> [5: Telefono Dest.] --(Onde Sonore)--> [6: Uomo Orecchie]
+         */
+        function getPipelineLayout(w, h) {
+            const padX = Math.max(38, w * 0.065);
+            const topY = h * 0.25;
+            const botY = h * 0.74;
+
+            const span = w - padX * 2;
+            const c0 = padX;
+            const c1 = padX + span * 0.32;
+            const c2 = padX + span * 0.66;
+            const c3 = w - padX;
+
+            const nodes = [
+                { id: 'n_mouth',  x: c0, y: topY, r: 22, label: 'Uomo (Bocca)',     sub: 'Sorgente',     stageIdx: 0,  kind: 'analog',  icon: '🗣️' },
+                { id: 'n_mic',    x: c1, y: topY, r: 22, label: 'Microfono',        sub: 'Trasduttore',  stageIdx: 2,  kind: 'analog',  icon: '🎙️' },
+                { id: 'n_pc',     x: c2, y: topY, r: 24, label: 'PC (ADC+Wi-Fi)',   sub: 'Bit & Radio',  stageIdx: 4,  kind: 'digital', icon: '💻' },
+                { id: 'n_router', x: c3, y: topY, r: 24, label: 'Router/Splitter',  sub: 'DAC → POTS',   stageIdx: 6,  kind: 'hybrid',  icon: '📡' },
+                { id: 'n_pstn',   x: c2, y: botY, r: 23, label: 'Rete PSTN',        sub: 'Commutazione', stageIdx: 8,  kind: 'analog',  icon: '🏢' },
+                { id: 'n_phone',  x: c1, y: botY, r: 22, label: 'Telefono Dest.',   sub: 'Cornetta',     stageIdx: 9,  kind: 'analog',  icon: '☎️' },
+                { id: 'n_ear',    x: c0, y: botY, r: 22, label: 'Uomo (Orecchie)',  sub: 'Destinatario', stageIdx: 10, kind: 'analog',  icon: '👂' }
+            ];
+
+            const links = [
+                { from: 0, to: 1, label: 'Onde Sonore',       sub: 'Aria (A/A)',          stageIdx: 1,  kind: 'analog', waveType: 'sound' },
+                { from: 1, to: 2, label: 'Cavo al PC',        sub: 'Elettrico (A/A)',     stageIdx: 3,  kind: 'analog', waveType: 'cable' },
+                { from: 2, to: 3, label: 'Wi-Fi 2.4 GHz',     sub: 'Info: D | Mezzo: A',  stageIdx: 5,  kind: 'wifi',   waveType: 'rf' },
+                { from: 3, to: 4, label: 'Canale Telefonico', sub: 'POTS (No ADSL)',      stageIdx: 7,  kind: 'analog', waveType: 'pots' },
+                { from: 4, to: 5, label: 'Linea Utente',      sub: 'Rame PSTN (A/A)',     stageIdx: 8,  kind: 'analog', waveType: 'pots' },
+                { from: 5, to: 6, label: 'Onde Sonore',       sub: 'Aria (A/A)',          stageIdx: 10, kind: 'analog', waveType: 'sound' }
+            ];
+
+            return { nodes, links, topY, botY, c0, c1, c2, c3 };
+        }
+
+        /**
+         * DISEGNO DEL DIAGRAMMA ANIMATO PRINCIPALE
+         */
+        function drawPipeline() {
+            const rect = pipelineCanvas.parentElement.getBoundingClientRect();
+            const w = rect.width;
+            const h = rect.height;
+
+            pipelineCtx.clearRect(0, 0, w, h);
+            const layout = getPipelineLayout(w, h);
+
+            // 1. Disegna il ramo ADSL disabilitato/filtrato dal Router
+            pipelineCtx.save();
+            const routerNode = layout.nodes[3];
+            const bx = Math.min(w - 28, routerNode.x + 12);
+            pipelineCtx.strokeStyle = 'rgba(239, 68, 68, 0.35)';
+            pipelineCtx.setLineDash([4, 4]);
+            pipelineCtx.lineWidth = 2;
+            pipelineCtx.beginPath();
+            pipelineCtx.moveTo(bx, routerNode.y + routerNode.r);
+            pipelineCtx.lineTo(bx, layout.botY - 14);
+            pipelineCtx.stroke();
+
+            // Simbolo "X" blocco canale ADSL
+            const by = (routerNode.y + layout.botY) * 0.52;
+            pipelineCtx.setLineDash([]);
+            pipelineCtx.fillStyle = '#1e1b2e';
+            pipelineCtx.strokeStyle = '#ef4444';
+            pipelineCtx.lineWidth = 1.5;
+            pipelineCtx.beginPath();
+            pipelineCtx.arc(bx, by, 9, 0, Math.PI * 2);
+            pipelineCtx.fill();
+            pipelineCtx.stroke();
+
+            pipelineCtx.fillStyle = '#f87171';
+            pipelineCtx.font = 'bold 9px JetBrains Mono';
+            pipelineCtx.textAlign = 'center';
+            pipelineCtx.fillText('✕', bx, by + 3);
+
+            pipelineCtx.font = '600 9.5px Inter';
+            pipelineCtx.fillStyle = '#fca5a5';
+            pipelineCtx.fillText('Canale ADSL', bx - 4, layout.botY + 2);
+            pipelineCtx.font = '8.5px Inter';
+            pipelineCtx.fillStyle = '#94a3b8';
+            pipelineCtx.fillText('(Escluso)', bx - 4, layout.botY + 12);
+            pipelineCtx.restore();
+
+            // 2. Disegna i collegamenti e le onde animate lungo ciascun tratto
+            layout.links.forEach((link, idx) => {
+                const n1 = layout.nodes[link.from];
+                const n2 = layout.nodes[link.to];
+                const isSelected = state.selectedStageIndex === link.stageIdx;
+
+                let points = [];
+                if (idx === 3) {
+                    // Collegamento verticale/ad angolo dal Router (in alto a destra) verso Rete PSTN (in basso)
+                    const startX = n1.x - 10;
+                    const startY = n1.y + n1.r;
+                    const cornerY = n2.y;
+                    const endX = n2.x + n2.r;
+                    points = [
+                        { x: startX, y: startY },
+                        { x: startX, y: cornerY },
+                        { x: endX, y: cornerY }
+                    ];
+                } else {
+                    const dir = n2.x > n1.x ? 1 : -1;
+                    points = [
+                        { x: n1.x + dir * n1.r, y: n1.y },
+                        { x: n2.x - dir * n2.r, y: n2.y }
+                    ];
+                }
+
+                // Traccia guida di base
+                pipelineCtx.save();
+                pipelineCtx.strokeStyle = isSelected
+                    ? (link.kind === 'wifi' ? 'rgba(6, 182, 212, 0.7)' : 'rgba(245, 158, 11, 0.7)')
+                    : 'rgba(71, 85, 105, 0.45)';
+                pipelineCtx.lineWidth = isSelected ? 3.5 : 2;
+                pipelineCtx.lineJoin = 'round';
+                pipelineCtx.beginPath();
+                pipelineCtx.moveTo(points[0].x, points[0].y);
+                for (let i = 1; i < points.length; i++) {
+                    pipelineCtx.lineTo(points[i].x, points[i].y);
+                }
+                pipelineCtx.stroke();
+
+                // Disegna l'onda fisica lungo il segmento orizzontale principale
+                const segStart = points[points.length - 2];
+                const segEnd = points[points.length - 1];
+                drawWaveAlongSegment(segStart.x, segStart.y, segEnd.x, segEnd.y, link.waveType, isSelected);
+
+                // Etichetta del canale
+                const midX = (segStart.x + segEnd.x) / 2;
+                const midY = segStart.y;
+                const labelOffsetY = idx < 3 ? -22 : 24;
+
+                pipelineCtx.fillStyle = isSelected ? '#ffffff' : '#cbd5e1';
+                pipelineCtx.font = '600 10px Inter';
+                pipelineCtx.textAlign = 'center';
+                pipelineCtx.fillText(link.label, midX, midY + labelOffsetY);
+
+                // Badge sintetico sul collegamento
+                pipelineCtx.font = '600 8.5px JetBrains Mono';
+                pipelineCtx.fillStyle = link.kind === 'wifi' ? '#22d3ee' : '#fbbf24';
+                pipelineCtx.fillText(link.sub, midX, midY + labelOffsetY + 11);
+                pipelineCtx.restore();
+            });
+
+            // 3. Disegna il pacchetto/segnale viaggiante lungo tutta la catena
+            drawTravelingSignal(layout);
+
+            // 4. Disegna i 7 Nodi principali
+            layout.nodes.forEach((node, idx) => {
+                const isSelected = state.selectedStageIndex === node.stageIdx;
+
+                pipelineCtx.save();
+
+                if (isSelected) {
+                    pipelineCtx.beginPath();
+                    pipelineCtx.arc(node.x, node.y, node.r + 6, 0, Math.PI * 2);
+                    pipelineCtx.fillStyle = node.kind === 'digital'
+                        ? 'rgba(6, 182, 212, 0.22)'
+                        : 'rgba(245, 158, 11, 0.22)';
+                    pipelineCtx.fill();
+                }
+
+                pipelineCtx.beginPath();
+                pipelineCtx.arc(node.x, node.y, node.r, 0, Math.PI * 2);
+                pipelineCtx.fillStyle = '#0f172a';
+                pipelineCtx.fill();
+
+                pipelineCtx.lineWidth = isSelected ? 2.8 : 1.8;
+                if (node.kind === 'digital') {
+                    pipelineCtx.strokeStyle = '#06b6d4';
+                } else if (node.kind === 'hybrid') {
+                    pipelineCtx.strokeStyle = '#a855f7';
+                } else {
+                    pipelineCtx.strokeStyle = '#f59e0b';
+                }
+                pipelineCtx.stroke();
+
+                // Icona dentro il nodo
+                pipelineCtx.fillStyle = '#f8fafc';
+                pipelineCtx.font = '14px sans-serif';
+                pipelineCtx.textAlign = 'center';
+                pipelineCtx.textBaseline = 'middle';
+                pipelineCtx.fillText(node.icon, node.x, node.y);
+
+                // Etichetta sopra (riga 1) o sotto (riga 2)
+                const textY = idx < 4 ? node.y - node.r - 17 : node.y + node.r + 13;
+                pipelineCtx.font = 'bold 10px Inter';
+                pipelineCtx.fillStyle = isSelected ? '#ffffff' : '#e2e8f0';
+                pipelineCtx.fillText(node.label, node.x, textY);
+
+                pipelineCtx.font = '9px JetBrains Mono';
+                pipelineCtx.fillStyle = node.kind === 'digital' ? '#22d3ee' : (node.kind === 'hybrid' ? '#c084fc' : '#fbbf24');
+                pipelineCtx.fillText(node.sub, node.x, textY + 11);
+
+                pipelineCtx.restore();
+            });
+        }
+
+        /**
+         * Disegna la rappresentazione visiva dell'onda direttamente sui collegamenti
+         */
+        function drawWaveAlongSegment(x1, y1, x2, y2, waveType, highlighted) {
+            const dx = x2 - x1;
+            const steps = Math.max(16, Math.floor(Math.abs(dx) / 3));
+            pipelineCtx.save();
+            pipelineCtx.beginPath();
+
+            for (let i = 0; i <= steps; i++) {
+                const t = i / steps;
+                const x = x1 + dx * t;
+                let offset = 0;
+
+                if (waveType === 'sound') {
+                    // Onda acustica continua
+                    offset = Math.sin(t * 12 - state.time * 5) * 6 * state.amplitude;
+                } else if (waveType === 'cable') {
+                    // Tensione elettrica analogica su cavo microfonico
+                    offset = (Math.sin(t * 14 - state.time * 5) * 0.75 + Math.cos(t * 28 - state.time * 5) * 0.25) * 5.5 * state.amplitude;
+                } else if (waveType === 'rf') {
+                    // Portante Wi-Fi ad alta frequenza modulata a pacchetti
+                    const bitSlot = Math.floor((t * 8 + state.time * 1.5) % state.currentBits.length);
+                    const bit = state.currentBits[bitSlot];
+                    const freq = bit === 1 ? 32 : 16;
+                    const amp = bit === 1 ? 7 : 3;
+                    offset = Math.sin(t * freq - state.time * 12) * amp;
+                } else if (waveType === 'pots') {
+                    // Onda elettrica analogica su doppino telefonico (banda vocale)
+                    offset = (Math.sin(t * 12 + state.time * 5) * 0.7 + Math.sin(t * 24 + state.time * 5) * 0.3) * 6 * state.amplitude;
+                }
+
+                const y = y1 + offset;
+                if (i === 0) pipelineCtx.moveTo(x, y);
+                else pipelineCtx.lineTo(x, y);
+            }
+
+            pipelineCtx.strokeStyle = waveType === 'rf'
+                ? (highlighted ? '#22d3ee' : 'rgba(34, 211, 238, 0.7)')
+                : (highlighted ? '#fbbf24' : 'rgba(251, 191, 36, 0.7)');
+            pipelineCtx.lineWidth = highlighted ? 2 : 1.4;
+            pipelineCtx.stroke();
+            pipelineCtx.restore();
+        }
+
+        /**
+         * Disegna l'indicatore animato che percorre i 6 tratti della catena completa
+         */
+        function drawTravelingSignal(layout) {
+            const p = state.packetProgress; // 0..1
+            let x = 0, y = 0, badge = '', isDigital = false;
+
+            const [n0, n1, n2, n3, n4, n5, n6] = layout.nodes;
+
+            if (p < 0.16) {
+                // 1. Uomo (Bocca) -> Microfono (Onde sonore)
+                const local = p / 0.16;
+                x = n0.x + (n1.x - n0.x) * local;
+                y = n0.y;
+                badge = '∿ Suono';
+            } else if (p < 0.32) {
+                // 2. Microfono -> PC (Cavo analogico)
+                const local = (p - 0.16) / 0.16;
+                x = n1.x + (n2.x - n1.x) * local;
+                y = n1.y;
+                badge = '∿ mV';
+            } else if (p < 0.50) {
+                // 3. PC -> Router (Wi-Fi)
+                const local = (p - 0.32) / 0.18;
+                x = n2.x + (n3.x - n2.x) * local;
+                y = n2.y;
+                badge = '0101 RF';
+                isDigital = true;
+            } else if (p < 0.70) {
+                // 4. Router -> Rete PSTN (Canale telefonico POTS)
+                const local = (p - 0.50) / 0.20;
+                if (local < 0.45) {
+                    const sub = local / 0.45;
+                    x = n3.x - 10;
+                    y = n3.y + (n4.y - n3.y) * sub;
+                } else {
+                    const sub = (local - 0.45) / 0.55;
+                    x = (n3.x - 10) + (n4.x - (n3.x - 10)) * sub;
+                    y = n4.y;
+                }
+                badge = '∿ POTS';
+            } else if (p < 0.85) {
+                // 5. Rete PSTN -> Telefono Destinatario
+                const local = (p - 0.70) / 0.15;
+                x = n4.x + (n5.x - n4.x) * local;
+                y = n4.y;
+                badge = '∿ Linea';
+            } else {
+                // 6. Telefono Destinatario -> Uomo (Orecchie)
+                const local = (p - 0.85) / 0.15;
+                x = n5.x + (n6.x - n5.x) * local;
+                y = n5.y;
+                badge = '∿ Suono';
+            }
+
+            pipelineCtx.save();
+            pipelineCtx.fillStyle = isDigital ? '#083344' : '#451a03';
+            pipelineCtx.strokeStyle = isDigital ? '#22d3ee' : '#fbbf24';
+            pipelineCtx.lineWidth = 1.5;
+
+            const bw = 50, bh = 17;
+            pipelineCtx.beginPath();
+            pipelineCtx.roundRect(x - bw / 2, y - bh / 2, bw, bh, 8.5);
+            pipelineCtx.fill();
+            pipelineCtx.stroke();
+
+            pipelineCtx.fillStyle = isDigital ? '#67e8f9' : '#fde68a';
+            pipelineCtx.font = 'bold 9px JetBrains Mono';
+            pipelineCtx.textAlign = 'center';
+            pipelineCtx.textBaseline = 'middle';
+            pipelineCtx.fillText(badge, x, y + 0.5);
+            pipelineCtx.restore();
+        }
+
+        /**
+         * DISEGNO DELL'OSCILLOSCOPIO LIVE IN BASE ALLO STADIO SELEZIONATO
+         */
+        function drawOscilloscope() {
+            const rect = scopeCanvas.parentElement.getBoundingClientRect();
+            const w = rect.width;
+            const h = rect.height;
+            const midY = h / 2;
+
+            scopeCtx.clearRect(0, 0, w, h);
+
+            // Griglia millimetrata oscilloscopio
+            scopeCtx.save();
+            scopeCtx.strokeStyle = 'rgba(51, 65, 85, 0.35)';
+            scopeCtx.lineWidth = 1;
+            const gridStep = 28;
+            for (let x = 0; x < w; x += gridStep) {
+                scopeCtx.beginPath();
+                scopeCtx.moveTo(x, 0);
+                scopeCtx.lineTo(x, h);
+                scopeCtx.stroke();
+            }
+            for (let y = 0; y < h; y += gridStep) {
+                scopeCtx.beginPath();
+                scopeCtx.moveTo(0, y);
+                scopeCtx.lineTo(w, y);
+                scopeCtx.stroke();
+            }
+
+            // Asse centrale (0V / riferimento)
+            scopeCtx.strokeStyle = 'rgba(148, 163, 184, 0.4)';
+            scopeCtx.setLineDash([4, 4]);
+            scopeCtx.beginPath();
+            scopeCtx.moveTo(0, midY);
+            scopeCtx.lineTo(w, midY);
+            scopeCtx.stroke();
+            scopeCtx.restore();
+
+            const stage = STAGES[state.selectedStageIndex];
+            const maxAmp = h * 0.36;
+
+            scopeCtx.save();
+
+            if (stage.id === 'speaker_mouth' || stage.id === 'air_channel_tx' || stage.id === 'microphone_node' || stage.id === 'mic_cable') {
+                // Onda vocale/elettrica analogica a banda piena (prima della digitalizzazione)
+                scopeCtx.beginPath();
+                for (let px = 0; px <= w; px += 2) {
+                    const t = (px / w) * 8 - state.time * 2.5;
+                    const val = getVoiceSample(t);
+                    const py = midY - val * maxAmp;
+                    if (px === 0) scopeCtx.moveTo(px, py);
+                    else scopeCtx.lineTo(px, py);
+                }
+                scopeCtx.strokeStyle = '#f59e0b';
+                scopeCtx.lineWidth = 2.5;
+                scopeCtx.stroke();
+
+            } else if (stage.id === 'pc_adc_wifi') {
+                // Campionamento + Quantizzazione (ADC) dentro il PC
+                // Mostra l'onda analogica fantasma dietro + i gradini quantizzati + i punti di campionamento
+                scopeCtx.beginPath();
+                for (let px = 0; px <= w; px += 3) {
+                    const t = (px / w) * 8 - state.time * 2.5;
+                    const py = midY - getVoiceSample(t) * maxAmp;
+                    if (px === 0) scopeCtx.moveTo(px, py);
+                    else scopeCtx.lineTo(px, py);
+                }
+                scopeCtx.strokeStyle = 'rgba(245, 158, 11, 0.28)';
+                scopeCtx.lineWidth = 1.5;
+                scopeCtx.stroke();
+
+                // Gradini digitali PCM (8 livelli di quantizzazione visibili)
+                const numSamples = 24;
+                const stepW = w / numSamples;
+                const levels = 8;
+                scopeCtx.beginPath();
+                for (let i = 0; i < numSamples; i++) {
+                    const sampleX = i * stepW;
+                    const t = (sampleX / w) * 8 - state.time * 2.5;
+                    const raw = getVoiceSample(t);
+                    const quantized = Math.round(raw * (levels / 2)) / (levels / 2);
+                    const py = midY - quantized * maxAmp;
+
+                    if (i === 0) scopeCtx.moveTo(sampleX, py);
+                    else scopeCtx.lineTo(sampleX, py);
+                    scopeCtx.lineTo(sampleX + stepW, py);
+                }
+                scopeCtx.strokeStyle = '#06b6d4';
+                scopeCtx.lineWidth = 2.5;
+                scopeCtx.stroke();
+
+                // Pallini sui campioni
+                for (let i = 0; i < numSamples; i += 2) {
+                    const sampleX = i * stepW;
+                    const t = (sampleX / w) * 8 - state.time * 2.5;
+                    const quantized = Math.round(getVoiceSample(t) * (levels / 2)) / (levels / 2);
+                    const py = midY - quantized * maxAmp;
+
+                    scopeCtx.fillStyle = '#22d3ee';
+                    scopeCtx.beginPath();
+                    scopeCtx.arc(sampleX, py, 3.5, 0, Math.PI * 2);
+                    scopeCtx.fill();
+                }
+
+            } else if (stage.id === 'wifi_air') {
+                // Modulazione Digitale su Portante Analogica Wi-Fi
+                const numBits = 8;
+                const slotW = w / numBits;
+
+                // Disegna separatori di simbolo bit
+                for (let b = 0; b < numBits; b++) {
+                    const sx = b * slotW;
+                    const bitVal = state.currentBits[b % state.currentBits.length];
+
+                    scopeCtx.fillStyle = bitVal === 1 ? 'rgba(6, 182, 212, 0.08)' : 'rgba(15, 23, 42, 0.2)';
+                    scopeCtx.fillRect(sx, 0, slotW, h);
+
+                    scopeCtx.strokeStyle = 'rgba(6, 182, 212, 0.25)';
+                    scopeCtx.beginPath();
+                    scopeCtx.moveTo(sx, 0);
+                    scopeCtx.lineTo(sx, h);
+                    scopeCtx.stroke();
+
+                    // Etichetta bit in alto
+                    scopeCtx.fillStyle = bitVal === 1 ? '#22d3ee' : '#64748b';
+                    scopeCtx.font = 'bold 12px JetBrains Mono';
+                    scopeCtx.textAlign = 'center';
+                    scopeCtx.fillText(`BIT ${bitVal}`, sx + slotW / 2, 22);
+                }
+
+                // Onda portante analogica modulata (ampiezza/frequenza diverse per 0 e 1)
+                scopeCtx.beginPath();
+                for (let px = 0; px <= w; px += 1.5) {
+                    const bitIdx = Math.min(numBits - 1, Math.floor(px / slotW));
+                    const bitVal = state.currentBits[bitIdx % state.currentBits.length];
+                    const carrierFreq = bitVal === 1 ? 0.42 : 0.18;
+                    const carrierAmp = bitVal === 1 ? maxAmp * 0.92 : maxAmp * 0.45;
+                    const py = midY - Math.sin(px * carrierFreq - state.time * 10) * carrierAmp;
+
+                    if (px === 0) scopeCtx.moveTo(px, py);
+                    else scopeCtx.lineTo(px, py);
+                }
+                scopeCtx.strokeStyle = '#fbbf24'; // Colore ambra per ricordare che il MEZZO RF è analogico!
+                scopeCtx.lineWidth = 2;
+                scopeCtx.stroke();
+
+            } else {
+                // 5, 6, 7. Segnale Analogico su linea telefonica POTS (banda vocale 300-3400 Hz)
+                scopeCtx.beginPath();
+                for (let px = 0; px <= w; px += 2) {
+                    const t = (px / w) * 8 - state.time * 2.5;
+                    // Simuliamo il taglio delle frequenze ultra-basse e ultra-alte tipico del doppino POTS
+                    const voice = getVoiceSample(t);
+                    const potsFiltered = voice * 0.85 + 0.12 * Math.sin(t * 7.5);
+                    const py = midY - potsFiltered * maxAmp;
+                    if (px === 0) scopeCtx.moveTo(px, py);
+                    else scopeCtx.lineTo(px, py);
+                }
+                scopeCtx.strokeStyle = '#f59e0b';
+                scopeCtx.lineWidth = 2.5;
+                scopeCtx.stroke();
+            }
+
+            scopeCtx.restore();
+        }
+
+        /**
+         * AGGIORNAMENTO INTERFACCIA DIDATTICA E BADGE
+         */
+        function selectStage(index) {
+            state.selectedStageIndex = (index + STAGES.length) % STAGES.length;
+            const stage = STAGES[state.selectedStageIndex];
+
+            // Titolo oscilloscopio e step
+            document.getElementById('scope-title').textContent = stage.title;
+            document.getElementById('step-indicator').textContent = `Stadio ${state.selectedStageIndex + 1} di ${STAGES.length}`;
+
+            // Badge Informazione
+            const badgeInfo = document.getElementById('badge-info');
+            if (stage.infoType === 'analog') {
+                badgeInfo.textContent = 'Info: ANALOGICA';
+                badgeInfo.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold border bg-amber-500/15 text-amber-300 border-amber-500/40';
+            } else {
+                badgeInfo.textContent = 'Info: DIGITALE';
+                badgeInfo.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold border bg-cyan-500/15 text-cyan-300 border-cyan-500/40';
+            }
+
+            // Badge Mezzo Trasmissivo
+            const badgeMedium = document.getElementById('badge-medium');
+            if (stage.mediumType === 'analog') {
+                badgeMedium.textContent = 'Mezzo: ANALOGICO';
+                badgeMedium.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold border bg-amber-500/15 text-amber-300 border-amber-500/40';
+            } else {
+                badgeMedium.textContent = 'Mezzo: DIGITALE';
+                badgeMedium.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold border bg-cyan-500/15 text-cyan-300 border-cyan-500/40';
+            }
+
+            // Mostra bitstream solo negli stadi digitali
+            const bitstreamEl = document.getElementById('scope-bitstream');
+            if (stage.infoType === 'digital') {
+                bitstreamEl.classList.remove('hidden');
+                document.getElementById('bit-sequence').textContent = state.currentBits.slice(0, 8).join('');
+            } else {
+                bitstreamEl.classList.add('hidden');
+            }
+
+            // Statistiche tecniche
+            document.getElementById('stat-physical').textContent = stage.physical;
+            document.getElementById('stat-freq').textContent = stage.freqBand;
+            document.getElementById('stat-encoding').textContent = stage.encoding;
+
+            // Testi didattici
+            document.getElementById('edu-heading').textContent = stage.heading;
+            document.getElementById('edu-description').textContent = stage.description;
+            document.getElementById('edu-keypoint').textContent = stage.keypoint;
+            document.getElementById('audio-stage-label').textContent = stage.audioLabel;
+
+            // Box colore punto chiave
+            const hlBox = document.getElementById('edu-highlight-box');
+            if (stage.infoType === 'digital' && stage.mediumType === 'analog') {
+                hlBox.className = 'p-3.5 rounded-xl bg-gradient-to-r from-cyan-500/10 to-amber-500/10 border border-cyan-500/40 text-xs text-slate-200 leading-relaxed';
+            } else if (stage.infoType === 'digital') {
+                hlBox.className = 'p-3.5 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-xs text-cyan-200 leading-relaxed';
+            } else {
+                hlBox.className = 'p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200 leading-relaxed';
+            }
+
+            // Evidenziazione nella matrice concettuale
+            ['matrix-aa', 'matrix-da', 'matrix-dd'].forEach(id => {
+                const el = document.getElementById(id);
+                if (id === stage.matrixKey) {
+                    el.classList.add('ring-2', 'ring-white', 'scale-[1.02]');
+                } else {
+                    el.classList.remove('ring-2', 'ring-white', 'scale-[1.02]');
+                }
+            });
+
+            // Aggiorna pillole di navigazione rapida
+            renderStagePills();
+        }
+
+        function renderStagePills() {
+            const container = document.getElementById('stage-pills');
+            container.innerHTML = '';
+            STAGES.forEach((st, idx) => {
+                const btn = document.createElement('button');
+                const active = idx === state.selectedStageIndex;
+                btn.className = `px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition cursor-pointer border ${
+                    active
+                        ? 'bg-slate-800 text-white border-cyan-400 shadow'
+                        : 'bg-slate-950/70 text-slate-400 border-slate-800 hover:text-slate-200'
+                }`;
+                btn.textContent = st.shortName;
+                btn.onclick = () => selectStage(idx);
+                container.appendChild(btn);
+            });
+        }
+
+        /**
+         * INTERAZIONE CLICK / TOUCH SUL CANVAS DEL DIAGRAMMA
+         */
+        pipelineCanvas.addEventListener('click', (e) => {
+            const rect = pipelineCanvas.getBoundingClientRect();
+            const clickX = e.clientX - rect.left;
+            const clickY = e.clientY - rect.top;
+            const layout = getPipelineLayout(rect.width, rect.height);
+
+            // 1. Controlla click sui 7 nodi
+            for (const node of layout.nodes) {
+                const dist = Math.hypot(clickX - node.x, clickY - node.y);
+                if (dist <= node.r + 12) {
+                    selectStage(node.stageIdx);
+                    return;
+                }
+            }
+
+            // 2. Controlla click sui collegamenti orizzontali
+            if (Math.abs(clickY - layout.topY) < 40) {
+                if (clickX < layout.c1) selectStage(1);       // Onde sonore (Aria)
+                else if (clickX < layout.c2) selectStage(3);  // Cavo al PC
+                else selectStage(5);                          // Onde Wi-Fi
+            } else if (Math.abs(clickY - layout.botY) < 40) {
+                if (clickX > layout.c2) selectStage(7);       // Canale telefonico POTS
+                else if (clickX > layout.c1) selectStage(8);  // Linea PSTN
+                else selectStage(10);                         // Onde sonore & Uomo orecchie
+            }
+        });
+
+        /**
+         * EVENT LISTENERS CONTROLLI UI
+         */
+        document.getElementById('btn-play-pause').addEventListener('click', () => {
+            state.isPlaying = !state.isPlaying;
+            document.getElementById('icon-play').textContent = state.isPlaying ? '⏸' : '▶️';
+            document.getElementById('text-play').textContent = state.isPlaying ? 'Pausa' : 'Avvia';
+            const btn = document.getElementById('btn-play-pause');
+            btn.className = state.isPlaying
+                ? 'px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold flex items-center gap-2 transition shadow-lg shadow-emerald-900/30 cursor-pointer'
+                : 'px-3.5 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs sm:text-sm font-semibold flex items-center gap-2 transition shadow-lg shadow-amber-900/30 cursor-pointer';
+        });
+
+        document.getElementById('btn-step').addEventListener('click', () => {
+            selectStage(state.selectedStageIndex + 1);
+        });
+
+        document.getElementById('btn-prev-stage').addEventListener('click', () => {
+            selectStage(state.selectedStageIndex - 1);
+        });
+
+        document.getElementById('btn-next-stage').addEventListener('click', () => {
+            selectStage(state.selectedStageIndex + 1);
+        });
+
+        document.getElementById('speed-slow').addEventListener('click', () => {
+            state.speed = 0.35;
+            document.getElementById('speed-slow').className = 'px-2.5 py-1 rounded text-xs font-medium bg-slate-700 text-white shadow cursor-pointer';
+            document.getElementById('speed-normal').className = 'px-2.5 py-1 rounded text-xs font-medium text-slate-400 hover:text-white transition cursor-pointer';
+        });
+
+        document.getElementById('speed-normal').addEventListener('click', () => {
+            state.speed = 1.0;
+            document.getElementById('speed-normal').className = 'px-2.5 py-1 rounded text-xs font-medium bg-slate-700 text-white shadow cursor-pointer';
+            document.getElementById('speed-slow').className = 'px-2.5 py-1 rounded text-xs font-medium text-slate-400 hover:text-white transition cursor-pointer';
+        });
+
+        document.getElementById('btn-audio').addEventListener('click', toggleAudio);
+
+        // Sliders Frequenza & Ampiezza
+        const sliderFreq = document.getElementById('slider-freq');
+        const sliderAmp = document.getElementById('slider-amp');
+
+        sliderFreq.addEventListener('input', (e) => {
+            state.baseFreq = parseInt(e.target.value, 10);
+            document.getElementById('freq-val').textContent = `${state.baseFreq} Hz`;
+        });
+
+        sliderAmp.addEventListener('input', (e) => {
+            const val = parseInt(e.target.value, 10);
+            state.amplitude = val / 100;
+            document.getElementById('amp-val').textContent = `${val}%`;
+        });
+
+        // Preset vocali
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.preset-btn').forEach(b => {
+                    b.className = 'preset-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-800 text-slate-400 border border-slate-700 hover:text-white cursor-pointer';
+                });
+                btn.className = 'preset-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-amber-500/20 text-amber-300 border border-amber-500/40 cursor-pointer';
+
+                const p = btn.dataset.preset;
+                state.preset = p;
+                if (p === 'bass') { state.baseFreq = 180; sliderFreq.value = 180; }
+                else if (p === 'treble') { state.baseFreq = 850; sliderFreq.value = 850; }
+                else if (p === 'tone') { state.baseFreq = 440; sliderFreq.value = 440; }
+                else { state.baseFreq = 320; sliderFreq.value = 320; }
+                document.getElementById('freq-val').textContent = `${state.baseFreq} Hz`;
+            });
+        });
+
+        /**
+         * LOOP DI ANIMAZIONE PRINCIPALE
+         */
+        let lastTimestamp = 0;
+        function animate(timestamp) {
+            if (!lastTimestamp) lastTimestamp = timestamp;
+            const dt = (timestamp - lastTimestamp) / 1000;
+            lastTimestamp = timestamp;
+
+            if (state.isPlaying) {
+                state.time += dt * state.speed;
+                state.packetProgress = (state.packetProgress + dt * 0.14 * state.speed) % 1;
+
+                // Aggiorna dinamicamente la sequenza di bit campionati
+                state.bitTimer += dt * state.speed;
+                if (state.bitTimer > 0.35) {
+                    state.bitTimer = 0;
+                    const sample = getVoiceSample(state.time * 4);
+                    const newBit = sample >= 0 ? 1 : 0;
+                    state.currentBits.shift();
+                    state.currentBits.push(newBit);
+
+                    if (STAGES[state.selectedStageIndex].infoType === 'digital') {
+                        document.getElementById('bit-sequence').textContent = state.currentBits.slice(0, 8).join('');
+                    }
+                }
+            }
+
+            updateAudioSound(state.time);
+            drawPipeline();
+            drawOscilloscope();
+
+            requestAnimationFrame(animate);
+        }
+
+        // Avvio applicazione al caricamento completo della finestra
+        window.onload = function () {
+            resizeCanvases();
+            selectStage(0);
+            requestAnimationFrame(animate);
+        };
+    </script>
+</body>
+</html>
