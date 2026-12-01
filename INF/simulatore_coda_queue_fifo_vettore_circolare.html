@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulatore Coda C++ (Array Circolare)</title>
+  <style>
+    :root {
+      --bg-dark: #0f172a;
+      --bg-panel: #1e293b;
+      --bg-code: #0b1120;
+      --border: #334155;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --accent-blue: #38bdf8;
+      --accent-green: #4ade80;
+      --accent-purple: #c084fc;
+      --accent-amber: #fbbf24;
+      --accent-red: #f87171;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background-color: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    header h1 {
+      font-size: 1.3rem;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .badge-cpp {
+      background: #00599C;
+      color: white;
+      font-size: 0.8rem;
+      padding: 0.2rem 0.6rem;
+      border-radius: 6px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+
+    .stats-bar {
+      display: flex;
+      gap: 1.5rem;
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 0.9rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .stat-item {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .stat-item span {
+      color: var(--accent-blue);
+      font-weight: bold;
+    }
+
+    .cap-input {
+      background: var(--bg-dark);
+      border: 1px solid var(--border);
+      color: var(--accent-blue);
+      font-family: 'Consolas', monospace;
+      font-weight: bold;
+      font-size: 0.9rem;
+      padding: 0.2rem 0.45rem;
+      border-radius: 6px;
+      width: 58px;
+      text-align: center;
+    }
+
+    .cap-input:focus {
+      outline: none;
+      border-color: var(--accent-blue);
+    }
+
+    .btn-cap {
+      background: var(--accent-blue);
+      color: #0f172a;
+      padding: 0.22rem 0.55rem;
+      font-size: 0.78rem;
+      border-radius: 6px;
+    }
+
+    .btn-cap:hover:not(:disabled) {
+      background: #7dd3fc;
+    }
+
+    /* Layout principale */
+    .workspace {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 1.5rem;
+      padding: 1.5rem 2rem;
+      flex: 1;
+    }
+
+    @media (max-width: 1024px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .panel-header {
+      padding: 0.85rem 1.25rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(15, 23, 42, 0.4);
+    }
+
+    .panel-title {
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    /* Controlli */
+    .controls {
+      padding: 1.25rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: center;
+    }
+
+    .controls input[type="number"] {
+      background: var(--bg-dark);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 0.55rem 0.8rem;
+      border-radius: 8px;
+      width: 110px;
+      font-family: 'Consolas', monospace;
+      font-size: 1rem;
+    }
+
+    .controls input[type="number"]:focus {
+      outline: none;
+      border-color: var(--accent-blue);
+    }
+
+    button {
+      padding: 0.55rem 1rem;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-size: 0.9rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-enqueue { background: var(--accent-blue); color: #0f172a; }
+    .btn-enqueue:hover:not(:disabled) { background: #7dd3fc; }
+
+    .btn-dequeue { background: var(--accent-red); color: #0f172a; }
+    .btn-dequeue:hover:not(:disabled) { background: #fca5a5; }
+
+    .btn-front { background: var(--accent-amber); color: #0f172a; }
+    .btn-front:hover:not(:disabled) { background: #fde68a; }
+
+    .btn-clear { background: #475569; color: white; }
+    .btn-clear:hover:not(:disabled) { background: #64748b; }
+
+    .btn-step { background: var(--accent-green); color: #0f172a; }
+    .btn-step:hover:not(:disabled) { background: #86efac; }
+
+    .mode-toggle {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    /* Area Memoria */
+    .heap-canvas {
+      flex: 1;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+      overflow-y: auto;
+      min-height: 410px;
+    }
+
+    .memory-zones {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .stack-frame {
+      border: 1px dashed var(--accent-purple);
+      background: rgba(192, 132, 252, 0.06);
+      border-radius: 10px;
+      padding: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 1.1rem;
+      flex-wrap: wrap;
+    }
+
+    .zone-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      font-weight: 700;
+      color: var(--accent-purple);
+      width: 100%;
+    }
+
+    .ptr-box {
+      background: var(--bg-dark);
+      border: 2px solid var(--accent-purple);
+      border-radius: 8px;
+      padding: 0.5rem 0.85rem;
+      font-family: 'Consolas', monospace;
+      display: flex;
+      flex-direction: column;
+      min-width: 115px;
+    }
+
+    .ptr-box.rear-ptr {
+      border-color: var(--accent-green);
+    }
+
+    .ptr-box.count-ptr {
+      border-color: var(--accent-blue);
+    }
+
+    .ptr-box.temp-ptr {
+      border-color: var(--accent-amber);
+      animation: fadeIn 0.25s ease;
+    }
+
+    .ptr-name {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+
+    .ptr-val {
+      font-size: 1rem;
+      font-weight: bold;
+      color: var(--accent-purple);
+    }
+
+    .ptr-box.rear-ptr .ptr-val { color: var(--accent-green); }
+    .ptr-box.count-ptr .ptr-val { color: var(--accent-blue); }
+    .ptr-box.temp-ptr .ptr-val { color: var(--accent-amber); }
+
+    .array-zone {
+      border: 1px dashed var(--accent-blue);
+      background: rgba(56, 189, 248, 0.04);
+      border-radius: 10px;
+      padding: 1.25rem;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .array-zone .zone-label {
+      color: var(--accent-blue);
+    }
+
+    .slots-container {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 0.65rem;
+      padding-top: 0.5rem;
+    }
+
+    .slot-column {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .pointer-stack-above {
+      min-height: 54px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 0.35rem;
+      margin-bottom: 0.3rem;
+    }
+
+    .pointer-badge-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      animation: bounceDown 0.3s ease;
+    }
+
+    .ptr-pill {
+      font-family: 'Consolas', monospace;
+      font-weight: 800;
+      font-size: 0.78rem;
+      padding: 0.14rem 0.5rem;
+      border-radius: 6px;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+    }
+
+    .ptr-pill.front {
+      background: var(--accent-purple);
+      color: #0f172a;
+      box-shadow: 0 2px 10px rgba(192, 132, 252, 0.4);
+    }
+
+    .ptr-pill.rear {
+      background: var(--accent-green);
+      color: #0f172a;
+      box-shadow: 0 2px 10px rgba(74, 222, 128, 0.4);
+    }
+
+    .ptr-pill.target {
+      background: var(--accent-amber);
+      color: #0f172a;
+      box-shadow: 0 2px 10px rgba(251, 191, 36, 0.4);
+    }
+
+    .ptr-arrow-down {
+      font-size: 1.2rem;
+      line-height: 1;
+      font-weight: bold;
+      margin-top: 1px;
+    }
+
+    .ptr-arrow-down.front { color: var(--accent-purple); }
+    .ptr-arrow-down.rear { color: var(--accent-green); }
+    .ptr-arrow-down.target { color: var(--accent-amber); }
+
+    .slot-card {
+      background: var(--bg-dark);
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      width: 96px;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+      transition: all 0.25s ease;
+    }
+
+    .slot-card.active-element {
+      border-color: #475569;
+    }
+
+    .slot-card.is-front {
+      border-color: var(--accent-purple);
+      box-shadow: 0 0 16px rgba(192, 132, 252, 0.28);
+    }
+
+    .slot-card.is-rear {
+      border-color: var(--accent-green);
+      box-shadow: 0 0 16px rgba(74, 222, 128, 0.25);
+    }
+
+    .slot-card.is-front.is-rear {
+      box-shadow: -3px 0 14px rgba(192, 132, 252, 0.3), 3px 0 14px rgba(74, 222, 128, 0.3);
+    }
+
+    .slot-card.highlight-peek {
+      border-color: var(--accent-amber);
+      transform: translateY(-4px);
+      box-shadow: 0 0 20px rgba(251, 191, 36, 0.4);
+    }
+
+    .slot-card.highlight-write {
+      border-color: var(--accent-blue);
+      transform: translateY(-4px);
+      box-shadow: 0 0 20px rgba(56, 189, 248, 0.4);
+    }
+
+    .slot-card.highlight-remove {
+      border-color: var(--accent-red);
+      opacity: 0.65;
+    }
+
+    .slot-idx {
+      background: #1e293b;
+      padding: 0.25rem 0.5rem;
+      font-family: 'Consolas', monospace;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border);
+      text-align: center;
+      font-weight: bold;
+    }
+
+    .slot-body {
+      padding: 0.75rem 0.4rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 58px;
+    }
+
+    .slot-val {
+      font-family: 'Consolas', monospace;
+      font-weight: bold;
+      font-size: 1.15rem;
+      color: var(--accent-green);
+    }
+
+    .slot-empty {
+      font-family: 'Consolas', monospace;
+      font-size: 0.85rem;
+      color: #475569;
+    }
+
+    .wrap-note {
+      text-align: center;
+      font-family: 'Consolas', monospace;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 0.25rem;
+    }
+
+    .wrap-note code {
+      color: var(--accent-blue);
+    }
+
+    /* Banner di stato */
+    .status-banner {
+      margin: 0 1.5rem 1.25rem;
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      background: rgba(56, 189, 248, 0.1);
+      border-left: 4px solid var(--accent-blue);
+      color: var(--text-main);
+    }
+
+    .status-banner.error {
+      background: rgba(248, 113, 113, 0.12);
+      border-left-color: var(--accent-red);
+      color: #fecaca;
+    }
+
+    /* Pannello Codice C++ */
+    .code-container {
+      background: var(--bg-code);
+      padding: 1rem 0;
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 0.84rem;
+      line-height: 1.5;
+      overflow-x: auto;
+      flex: 1;
+    }
+
+    .code-line {
+      padding: 0.1rem 1.25rem;
+      display: flex;
+      gap: 1rem;
+      border-left: 3px solid transparent;
+      transition: background 0.15s;
+    }
+
+    .code-line.active {
+      background: rgba(251, 191, 36, 0.18);
+      border-left-color: var(--accent-amber);
+    }
+
+    .line-num {
+      color: #475569;
+      user-select: none;
+      min-width: 22px;
+      text-align: right;
+    }
+
+    .kw { color: #c084fc; }
+    .type { color: #38bdf8; }
+    .fn { color: #60a5fa; }
+    .num { color: #fbbf24; }
+    .cmt { color: #64748b; font-style: italic; }
+
+    /* Log console */
+    .console-log {
+      background: #090d16;
+      border-top: 1px solid var(--border);
+      padding: 0.75rem 1.25rem;
+      height: 135px;
+      overflow-y: auto;
+      font-family: 'Consolas', monospace;
+      font-size: 0.82rem;
+    }
+
+    .log-entry {
+      margin-bottom: 0.3rem;
+      color: var(--text-muted);
+    }
+
+    .log-entry span.time { color: #475569; margin-right: 0.5rem; }
+    .log-entry.err { color: var(--accent-red); }
+    .log-entry.ok { color: var(--accent-green); }
+
+    @keyframes bounceDown {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>
+      <span class="badge-cpp">C++</span>
+      Coda FIFO su Array Circolare (<code>front</code> &amp; <code>rear</code>)
+    </h1>
+    <div class="stats-bar">
+      <div class="stat-item">
+        <label for="capInput">CAPACITY:</label>
+        <input type="number" id="capInput" class="cap-input" value="5" min="2" max="20" title="Imposta capacità (2-20)" />
+        <button type="button" id="btnApplyCap" class="btn-cap" onclick="applyCapacity()">Imposta</button>
+      </div>
+      <div class="stat-item">size(): <span id="stat-size">0</span></div>
+      <div class="stat-item">empty(): <span id="stat-empty">true</span></div>
+      <div class="stat-item">Complessità: <span>O(1)</span></div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- COLONNA SINISTRA -->
+    <section class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Buffer Contiguo in Memoria &amp; Indici Circolari</span>
+        <label class="mode-toggle">
+          <input type="checkbox" id="stepModeCheck" />
+          Modalità Passo-Passo (Debug)
+        </label>
+      </div>
+
+      <div class="controls">
+        <input type="number" id="valInput" value="42" placeholder="int x" />
+        <button class="btn-enqueue" id="btnEnqueue" onclick="startEnqueue()">enqueue(x)</button>
+        <button class="btn-dequeue" id="btnDequeue" onclick="startDequeue()">dequeue()</button>
+        <button class="btn-front" id="btnFront" onclick="startPeekFront()">front()</button>
+        <button class="btn-clear" id="btnClear" onclick="clearQueue()">Svuota</button>
+        <button class="btn-step" id="btnNextStep" onclick="executeNextStep()" style="display:none;">
+          Avanti (Step) ▶
+        </button>
+      </div>
+
+      <div class="heap-canvas">
+        <div class="memory-zones">
+          <!-- VARIABILI DI CONTROLLO -->
+          <div class="stack-frame">
+            <div class="zone-label">Variabili di Stato della Coda</div>
+            <div class="ptr-box">
+              <span class="ptr-name">int front</span>
+              <span class="ptr-val" id="frontValDisplay">0</span>
+            </div>
+            <div class="ptr-box rear-ptr">
+              <span class="ptr-name">int rear</span>
+              <span class="ptr-val" id="rearValDisplay">-1</span>
+            </div>
+            <div class="ptr-box count-ptr">
+              <span class="ptr-name">int count</span>
+              <span class="ptr-val" id="countValDisplay">0</span>
+            </div>
+            <div class="ptr-box temp-ptr" id="tempVarBox" style="display:none;">
+              <span class="ptr-name" id="tempVarName">int nextIdx</span>
+              <span class="ptr-val" id="tempVarDisplay">0</span>
+            </div>
+          </div>
+
+          <!-- ARRAY CIRCOLARE -->
+          <div class="array-zone">
+            <div class="zone-label">Array Circolare (<code>int data[<span id="zoneCapLabel">5</span>]</code>)</div>
+            <div class="slots-container" id="slotsContainer"></div>
+            <div class="wrap-note">
+              Avanzamento circolare: <code>idx = (idx + 1) % CAPACITY</code> &nbsp;|&nbsp; Dopo l'indice <code id="lastIdxNote">4</code> si torna a <code>0</code>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="status-banner" id="statusBanner">
+        Pronto. Inserisci un valore con <strong>enqueue(x)</strong> o rimuovi dalla testa con <strong>dequeue()</strong>.
+      </div>
+    </section>
+
+    <!-- COLONNA DESTRA -->
+    <section class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Implementazione C++ (Array Circolare)</span>
+      </div>
+
+      <div class="code-container" id="codeContainer"></div>
+
+      <div class="console-log" id="consoleLog">
+        <div class="log-entry"><span class="time">[INIT]</span> CircularQueue&lt;5&gt; q; // front = 0, rear = -1, count = 0</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let CAPACITY = 5;
+    let buffer = Array(CAPACITY).fill(null);
+    let front = 0;
+    let rear = -1;
+    let count = 0;
+    let isBusy = false;
+    let stepQueue = [];
+
+    const cppSourceLines = [
+      '<span class="kw">template</span> &lt;<span class="type">int</span> CAPACITY&gt;',
+      '<span class="kw">class</span> <span class="type">CircularQueue</span> {',
+      '    <span class="type">int</span> data[CAPACITY];',
+      '    <span class="type">int</span> front = <span class="num">0</span>;              <span class="cmt">// Indice del primo elemento in coda</span>',
+      '    <span class="type">int</span> rear = <span class="num">-1</span>;              <span class="cmt">// Indice dell\'ultimo elemento inserito</span>',
+      '    <span class="type">int</span> count = <span class="num">0</span>;              <span class="cmt">// Numero attuale di elementi</span>',
+      '<span class="kw">public</span>:',
+      '    <span class="kw">void</span> <span class="fn">enqueue</span>(<span class="type">int</span> x) {',
+      '        <span class="kw">if</span> (count == CAPACITY) <span class="kw">throw</span> <span class="fn">overflow_error</span>(<span class="num">"Queue Full"</span>);',
+      '        rear = (rear + <span class="num">1</span>) % CAPACITY; <span class="cmt">// Avanza rear in modo circolare</span>',
+      '        data[rear] = x;               <span class="cmt">// Scrive il nuovo valore</span>',
+      '        count++;                      <span class="cmt">// Incrementa gli elementi presenti</span>',
+      '    }',
+      '',
+      '    <span class="kw">void</span> <span class="fn">dequeue</span>() {',
+      '        <span class="kw">if</span> (count == <span class="num">0</span>) <span class="kw">throw</span> <span class="fn">underflow_error</span>(<span class="num">"Queue Empty"</span>);',
+      '        front = (front + <span class="num">1</span>) % CAPACITY; <span class="cmt">// Avanza front in modo circolare</span>',
+      '        count--;                      <span class="cmt">// Decrementa gli elementi presenti</span>',
+      '    }',
+      '',
+      '    <span class="type">int</span> <span class="fn">peekFront</span>() <span class="kw">const</span> {',
+      '        <span class="kw">if</span> (count == <span class="num">0</span>) <span class="kw">throw</span> <span class="fn">underflow_error</span>(<span class="num">"Queue Empty"</span>);',
+      '        <span class="kw">return</span> data[front];           <span class="cmt">// Legge l\'elemento in testa</span>',
+      '    }',
+      '};'
+    ];
+
+    function renderCode() {
+      const container = document.getElementById('codeContainer');
+      container.innerHTML = cppSourceLines.map((line, idx) => `
+        <div class="code-line" id="line-${idx + 1}">
+          <span class="line-num">${idx + 1}</span>
+          <span>${line || '&nbsp;'}</span>
+        </div>
+      `).join('');
+    }
+
+    function highlightLine(lineNum) {
+      document.querySelectorAll('.code-line').forEach(el => el.classList.remove('active'));
+      if (lineNum) {
+        const target = document.getElementById(`line-${lineNum}`);
+        if (target) {
+          target.classList.add('active');
+          target.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }
+      }
+    }
+
+    function addLog(msg, type = '') {
+      const log = document.getElementById('consoleLog');
+      const now = new Date().toLocaleTimeString('it-IT', { hour12: false });
+      const entry = document.createElement('div');
+      entry.className = `log-entry ${type}`;
+      entry.innerHTML = `<span class="time">[${now}]</span> ${msg}`;
+      log.prepend(entry);
+    }
+
+    function setBanner(html, isError = false) {
+      const banner = document.getElementById('statusBanner');
+      banner.className = isError ? 'status-banner error' : 'status-banner';
+      banner.innerHTML = html;
+    }
+
+    function isSlotActive(i) {
+      if (count === 0) return false;
+      if (rear >= front) {
+        return i >= front && i <= rear;
+      }
+      return i >= front || i <= rear;
+    }
+
+    function updateStats() {
+      document.getElementById('capInput').value = CAPACITY;
+      document.getElementById('zoneCapLabel').textContent = CAPACITY;
+      document.getElementById('lastIdxNote').textContent = CAPACITY - 1;
+      document.getElementById('stat-size').textContent = count;
+      document.getElementById('stat-empty').textContent = count === 0 ? 'true' : 'false';
+      document.getElementById('frontValDisplay').textContent = front;
+      document.getElementById('rearValDisplay').textContent = rear;
+      document.getElementById('countValDisplay').textContent = count;
+    }
+
+    function applyCapacity() {
+      if (isBusy) return;
+      const capInput = document.getElementById('capInput');
+      const newCap = parseInt(capInput.value, 10);
+
+      if (isNaN(newCap) || newCap < 2 || newCap > 20) {
+        setBanner('Inserisci una <strong>CAPACITY</strong> valida compresa tra <strong>2</strong> e <strong>20</strong>.', true);
+        capInput.value = CAPACITY;
+        return;
+      }
+
+      CAPACITY = newCap;
+      buffer = Array(CAPACITY).fill(null);
+      front = 0;
+      rear = -1;
+      count = 0;
+      highlightLine(null);
+      hideTempVar();
+      renderArray();
+      setBanner(`Capacità aggiornata a <strong>${CAPACITY}</strong>: istanziata <code>CircularQueue&lt;${CAPACITY}&gt;</code> (<code>front = 0, rear = -1, count = 0</code>).`);
+      addLog(`CircularQueue<${CAPACITY}> q; // nuova CAPACITY = ${CAPACITY}`, 'ok');
+    }
+
+    document.getElementById('capInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') applyCapacity();
+    });
+
+    function renderArray(options = {}) {
+      updateStats();
+      const container = document.getElementById('slotsContainer');
+      container.innerHTML = '';
+
+      for (let i = 0; i < CAPACITY; i++) {
+        const hasFrontBadge = count > 0 && i === front;
+        const hasRearBadge = count > 0 && rear >= 0 && i === rear;
+        const hasTargetBadge = options.targetIndex !== undefined && options.targetIndex === i;
+
+        const col = document.createElement('div');
+        col.className = 'slot-column';
+
+        const badges = [];
+        if (hasFrontBadge) {
+          badges.push(`
+            <div class="pointer-badge-item">
+              <span class="ptr-pill front">front</span>
+              <span class="ptr-arrow-down front">↓</span>
+            </div>
+          `);
+        }
+        if (hasRearBadge) {
+          badges.push(`
+            <div class="pointer-badge-item">
+              <span class="ptr-pill rear">rear</span>
+              <span class="ptr-arrow-down rear">↓</span>
+            </div>
+          `);
+        }
+        if (hasTargetBadge) {
+          badges.push(`
+            <div class="pointer-badge-item">
+              <span class="ptr-pill target">${options.targetLabel || 'idx'}</span>
+              <span class="ptr-arrow-down target">↓</span>
+            </div>
+          `);
+        }
+
+        let cardClasses = 'slot-card';
+        if (isSlotActive(i)) cardClasses += ' active-element';
+        if (hasFrontBadge) cardClasses += ' is-front';
+        if (hasRearBadge) cardClasses += ' is-rear';
+        if (options.peekIndex === i) cardClasses += ' highlight-peek';
+        if (options.writeIndex === i) cardClasses += ' highlight-write';
+        if (options.removeIndex === i) cardClasses += ' highlight-remove';
+
+        const val = buffer[i];
+        const bodyHtml = val !== null && isSlotActive(i)
+          ? `<span class="slot-val">${val}</span>`
+          : (val !== null
+              ? `<span class="slot-empty" title="Valore residuo fuori dalla finestra attiva">[${val}]</span>`
+              : `<span class="slot-empty">vuoto</span>`);
+
+        col.innerHTML = `
+          <div class="pointer-stack-above">${badges.join('')}</div>
+          <div class="${cardClasses}">
+            <div class="slot-idx">[${i}]</div>
+            <div class="slot-body">${bodyHtml}</div>
+          </div>
+        `;
+        container.appendChild(col);
+      }
+    }
+
+    function setControlsDisabled(disabled) {
+      isBusy = disabled;
+      document.getElementById('btnEnqueue').disabled = disabled;
+      document.getElementById('btnDequeue').disabled = disabled;
+      document.getElementById('btnFront').disabled = disabled;
+      document.getElementById('btnClear').disabled = disabled;
+      document.getElementById('valInput').disabled = disabled;
+      document.getElementById('capInput').disabled = disabled;
+      document.getElementById('btnApplyCap').disabled = disabled;
+    }
+
+    function showTempVar(name, val) {
+      const box = document.getElementById('tempVarBox');
+      document.getElementById('tempVarName').textContent = name;
+      document.getElementById('tempVarDisplay').textContent = val;
+      box.style.display = 'flex';
+    }
+
+    function hideTempVar() {
+      document.getElementById('tempVarBox').style.display = 'none';
+    }
+
+    function runSteps(steps) {
+      const isStepMode = document.getElementById('stepModeCheck').checked;
+      stepQueue = [...steps];
+      setControlsDisabled(true);
+
+      if (isStepMode) {
+        document.getElementById('btnNextStep').style.display = 'inline-flex';
+        executeNextStep();
+      } else {
+        document.getElementById('btnNextStep').style.display = 'none';
+        const runAuto = () => {
+          if (stepQueue.length === 0) {
+            finishExecution();
+            return;
+          }
+          const fn = stepQueue.shift();
+          fn();
+          if (stepQueue.length > 0) {
+            setTimeout(runAuto, 800);
+          } else {
+            setTimeout(finishExecution, 600);
+          }
+        };
+        runAuto();
+      }
+    }
+
+    function executeNextStep() {
+      if (stepQueue.length === 0) {
+        finishExecution();
+        return;
+      }
+      const fn = stepQueue.shift();
+      fn();
+      if (stepQueue.length === 0) {
+        document.getElementById('btnNextStep').textContent = 'Fine ✔';
+      } else {
+        document.getElementById('btnNextStep').textContent = 'Avanti (Step) ▶';
+      }
+    }
+
+    function finishExecution() {
+      hideTempVar();
+      highlightLine(null);
+      document.getElementById('btnNextStep').style.display = 'none';
+      document.getElementById('btnNextStep').textContent = 'Avanti (Step) ▶';
+      setControlsDisabled(false);
+      renderArray();
+    }
+
+    // ENQUEUE
+    function startEnqueue() {
+      if (isBusy) return;
+      if (count === CAPACITY) {
+        highlightLine(9);
+        setBanner('<strong>Queue Full (Overflow)!</strong> <code>count == CAPACITY</code> (' + CAPACITY + '): impossibile inserire altri elementi.', true);
+        addLog('Eccezione: std::overflow_error ("Queue Full")', 'err');
+        setTimeout(() => highlightLine(null), 1200);
+        return;
+      }
+
+      const input = document.getElementById('valInput');
+      const val = parseInt(input.value, 10);
+      if (isNaN(val)) {
+        setBanner('Inserisci un numero intero valido.', true);
+        return;
+      }
+
+      const prevRear = rear;
+      const nextRear = (rear + 1) % CAPACITY;
+
+      const steps = [
+        () => {
+          highlightLine(10);
+          rear = nextRear;
+          if (count === 0) {
+            front = nextRear;
+            count = 1;
+            buffer[nextRear] = val;
+            showTempVar('rear', nextRear);
+            renderArray({ writeIndex: nextRear, targetIndex: nextRear, targetLabel: 'rear' });
+            setBanner(`<strong>Step 1:</strong> <code>rear = (${prevRear} + 1) % ${CAPACITY} = ${nextRear}</code>. Poiché la coda era vuota, anche <code>front</code> punta a <code>${nextRear}</code>.`);
+          } else {
+            count += 1;
+            buffer[nextRear] = val;
+            showTempVar('rear', nextRear);
+            renderArray({ writeIndex: nextRear, targetIndex: nextRear, targetLabel: 'rear' });
+            setBanner(`<strong>Step 1:</strong> <code>rear = (${prevRear} + 1) % ${CAPACITY} = ${nextRear}</code>${nextRear < prevRear ? ' (avvolgimento circolare sull\'indice 0!)' : ''}.`);
+          }
+        },
+        () => {
+          highlightLine(11);
+          renderArray({ writeIndex: nextRear });
+          setBanner(`<strong>Step 2:</strong> <code>data[${nextRear}] = ${val}</code> scrive il valore nella cella indicata da <code>rear</code>.`);
+        },
+        () => {
+          highlightLine(12);
+          updateStats();
+          renderArray();
+          setBanner(`<strong>Step 3:</strong> <code>count++</code> aggiorna il numero di elementi presenti a <strong>${count}</strong>.`);
+          addLog(`enqueue(${val}) -> data[${nextRear}] = ${val} (front=${front}, rear=${rear}, count=${count})`, 'ok');
+          input.value = Math.floor(Math.random() * 90) + 10;
+        }
+      ];
+
+      runSteps(steps);
+    }
+
+    // DEQUEUE
+    function startDequeue() {
+      if (isBusy) return;
+      if (count === 0) {
+        highlightLine(16);
+        setBanner('<strong>Queue Empty (Underflow)!</strong> <code>count == 0</code>: nessun elemento da estrarre.', true);
+        addLog('Eccezione: std::underflow_error ("Queue Empty")', 'err');
+        setTimeout(() => highlightLine(null), 1200);
+        return;
+      }
+
+      const removedIndex = front;
+      const removedVal = buffer[removedIndex];
+      const nextFront = (front + 1) % CAPACITY;
+
+      const steps = [
+        () => {
+          highlightLine(17);
+          showTempVar('rimosso', removedVal);
+          renderArray({ removeIndex: removedIndex, targetIndex: removedIndex, targetLabel: 'pop' });
+          setBanner(`<strong>Step 1:</strong> Estratto <code>${removedVal}</code> da <code>data[${removedIndex}]</code>; ora <code>front = (${removedIndex} + 1) % ${CAPACITY} = ${nextFront}</code>.`);
+          front = nextFront;
+        },
+        () => {
+          highlightLine(18);
+          count -= 1;
+          if (count === 0) {
+            front = 0;
+            rear = -1;
+          }
+          renderArray();
+          setBanner(`<strong>Step 2:</strong> <code>count--</code> porta il numero di elementi a <strong>${count}</strong>${count === 0 ? ' (coda ora vuota: <code>front = 0, rear = -1</code>)' : ''}.`);
+          addLog(`dequeue() <- ${removedVal} da [${removedIndex}] (front=${front}, rear=${rear}, count=${count})`, 'ok');
+        }
+      ];
+
+      runSteps(steps);
+    }
+
+    // PEEK FRONT
+    function startPeekFront() {
+      if (isBusy) return;
+      if (count === 0) {
+        highlightLine(22);
+        setBanner('<strong>Queue Empty (Underflow)!</strong> Impossibile leggere <code>data[front]</code> perché <code>count == 0</code>.', true);
+        addLog('Eccezione: std::underflow_error su peekFront()', 'err');
+        setTimeout(() => highlightLine(null), 1200);
+        return;
+      }
+
+      const val = buffer[front];
+      const steps = [
+        () => {
+          highlightLine(23);
+          renderArray({ peekIndex: front });
+          setBanner(`<strong>front():</strong> <code>data[${front}]</code> restituisce <strong>${val}</strong> senza modificare <code>front</code>, <code>rear</code> o <code>count</code>.`);
+          addLog(`front() -> ${val} (in data[${front}])`, 'ok');
+        }
+      ];
+
+      runSteps(steps);
+    }
+
+    // SVUOTA
+    function clearQueue() {
+      if (isBusy || count === 0) return;
+      buffer = Array(CAPACITY).fill(null);
+      front = 0;
+      rear = -1;
+      count = 0;
+      highlightLine(null);
+      renderArray();
+      setBanner('Coda svuotata: <code>front = 0</code>, <code>rear = -1</code>, <code>count = 0</code>.');
+      addLog('Clear eseguito: buffer azzerato');
+    }
+
+    // Stato iniziale di esempio con 3 elementi
+    renderCode();
+    buffer[0] = 10;
+    buffer[1] = 20;
+    buffer[2] = 30;
+    front = 0;
+    rear = 2;
+    count = 3;
+    renderArray();
+  </script>
+</body>
+</html>

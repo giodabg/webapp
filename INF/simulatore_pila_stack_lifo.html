@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulatore Pila (Stack LIFO) - Strutture Dati Interattive</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Tone.js per feedback sonoro sintetizzato senza file esterni -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        slate: {
+                            850: '#151e32',
+                            950: '#090d16',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Animazioni personalizzate per gli elementi della Pila */
+        @keyframes dropIn {
+            0% {
+                opacity: 0;
+                transform: translateY(-120px) scale(0.92);
+            }
+            65% {
+                opacity: 1;
+                transform: translateY(6px) scale(1.01);
+            }
+            85% {
+                transform: translateY(-2px) scale(0.995);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        @keyframes popOut {
+            0% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+            30% {
+                transform: translateY(4px) scale(0.98);
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(-130px) scale(0.9) rotate(-2deg);
+            }
+        }
+
+        @keyframes peekPulse {
+            0%, 100% {
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.7);
+            }
+            50% {
+                transform: scale(1.03);
+                box-shadow: 0 0 24px 6px rgba(250, 204, 21, 0.55);
+            }
+        }
+
+        @keyframes shakeError {
+            0%, 100% { transform: translateX(0); }
+            15%, 55% { transform: translateX(-8px); }
+            35%, 75% { transform: translateX(8px); }
+        }
+
+        .animate-drop-in {
+            animation: dropIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        .animate-pop-out {
+            animation: popOut 0.38s cubic-bezier(0.55, 0.055, 0.675, 0.19) forwards;
+            pointer-events: none;
+        }
+
+        .animate-peek {
+            animation: peekPulse 0.75s ease-in-out 2;
+            border-color: #facc15 !important;
+        }
+
+        .animate-shake {
+            animation: shakeError 0.42s ease-in-out;
+        }
+
+        /* Scrollbar elegante per log e pseudocodice */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.5);
+            border-radius: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: rgba(99, 102, 241, 0.4);
+            border-radius: 8px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: rgba(99, 102, 241, 0.7);
+        }
+
+        /* Griglia di sfondo sottile */
+        .bg-grid-pattern {
+            background-image: radial-gradient(rgba(99, 102, 241, 0.14) 1px, transparent 1px);
+            background-size: 22px 22px;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans min-h-screen flex flex-col selection:bg-indigo-500 selection:text-white">
+
+    <!-- Header / Barra superiore -->
+    <header class="border-b border-slate-800/80 bg-slate-900/80 backdrop-blur-md sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 via-purple-500 to-cyan-500 flex items-center justify-center shadow-lg shadow-indigo-500/25">
+                    <!-- Icona SVG Pila / Stack -->
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3L3 7.5l9 4.5 9-4.5L12 3z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l9 4.5 9-4.5" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5l9 4.5 9-4.5" />
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">Simulatore Pila</h1>
+                        <span class="px-2 py-0.5 text-xs font-mono font-semibold rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                            STACK • LIFO
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-400 hidden sm:block">Last In, First Out — L'ultimo elemento inserito è il primo ad uscire</p>
+                </div>
+            </div>
+
+            <!-- Controlli rapidi header: Audio & Guida -->
+            <div class="flex items-center gap-2.5">
+                <button id="soundToggleBtn" type="button" title="Attiva o disattiva effetti sonori"
+                    class="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition active:scale-95">
+                    <span id="soundIcon">🔊</span>
+                    <span id="soundLabel">Audio ON</span>
+                </button>
+                <button id="infoModalBtn" type="button"
+                    class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/40 text-xs font-semibold text-indigo-300 transition active:scale-95">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <span>Cos'è una Pila?</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Banner di Avviso / Errore (Stack Overflow / Underflow / Conferme) -->
+    <div id="alertBanner" class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-4 hidden">
+        <div id="alertBox" class="rounded-2xl px-4 py-3 border flex items-center justify-between gap-3 shadow-lg transition-all">
+            <div class="flex items-center gap-3">
+                <span id="alertIcon" class="text-xl">⚠️</span>
+                <div>
+                    <p id="alertTitle" class="text-sm font-bold"></p>
+                    <p id="alertMessage" class="text-xs opacity-90"></p>
+                </div>
+            </div>
+            <button id="closeAlertBtn" type="button" class="p-1.5 rounded-lg hover:bg-white/10 text-current transition" aria-label="Chiudi avviso">
+                ✕
+            </button>
+        </div>
+    </div>
+
+    <!-- Contenuto Principale -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        
+        <!-- Indicatori di Stato in Tempo Reale -->
+        <section aria-label="Indicatori di stato della pila" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
+            <!-- Size -->
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex items-center justify-between shadow-sm">
+                <div>
+                    <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Dimensione (Size)</p>
+                    <div class="flex items-baseline gap-1.5 mt-1">
+                        <span id="statSize" class="text-2xl sm:text-3xl font-extrabold font-mono text-white">0</span>
+                        <span class="text-xs text-slate-500 font-mono">elementi</span>
+                    </div>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-indigo-400 font-mono font-bold text-sm">
+                    #N
+                </div>
+            </div>
+
+            <!-- Capacità Massima -->
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex items-center justify-between shadow-sm">
+                <div>
+                    <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Capacità Max</p>
+                    <div class="flex items-baseline gap-1.5 mt-1">
+                        <span id="statCapacity" class="text-2xl sm:text-3xl font-extrabold font-mono text-cyan-400">8</span>
+                        <span class="text-xs text-slate-500 font-mono">slot</span>
+                    </div>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400 font-mono font-bold text-sm">
+                    MAX
+                </div>
+            </div>
+
+            <!-- Stato Pila -->
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex items-center justify-between shadow-sm">
+                <div>
+                    <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Stato Pila</p>
+                    <div class="mt-1.5">
+                        <span id="statStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs sm:text-sm font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                            <span id="statStatusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+                            <span id="statStatusText">Vuota</span>
+                        </span>
+                    </div>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-lg" id="statStatusEmoji">
+                    📭
+                </div>
+            </div>
+
+            <!-- Ultimo Valore Estratto (Pop) -->
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex items-center justify-between shadow-sm">
+                <div class="min-w-0 pr-2">
+                    <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Ultimo Estratto (Pop)</p>
+                    <p id="statLastPopped" class="text-xl sm:text-2xl font-extrabold font-mono text-rose-400 truncate mt-1">
+                        —
+                    </p>
+                </div>
+                <div class="w-10 h-10 shrink-0 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400 font-mono font-bold text-sm">
+                    ↑
+                </div>
+            </div>
+        </section>
+
+        <!-- Griglia Principale a 3 Colonne su Desktop -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- COLONNA SINISTRA (4 col): Pannello Controlli -->
+            <section class="lg:col-span-4 space-y-5">
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
+                    <h2 class="text-base font-bold text-white flex items-center gap-2 mb-4">
+                        <span class="w-2 h-5 rounded-full bg-indigo-500"></span>
+                        Controlli Operazioni
+                    </h2>
+
+                    <!-- Input Valore + Push -->
+                    <form id="pushForm" class="space-y-3">
+                        <div>
+                            <label for="stackInput" class="block text-xs font-semibold text-slate-300 mb-1.5">
+                                Valore da inserire nella pila
+                            </label>
+                            <div class="flex gap-2">
+                                <input type="text" id="stackInput" maxlength="16" autocomplete="off"
+                                    placeholder="Es. 42, 'Nodo A', 0xFF..."
+                                    class="flex-1 min-w-0 bg-slate-950 border border-slate-700 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/30 rounded-xl px-3.5 py-2.5 text-sm font-mono text-white placeholder-slate-500 outline-none transition" />
+                                <button type="button" id="suggestValBtn" title="Genera valore casuale nell'input"
+                                    class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-sm transition active:scale-95">
+                                    🎲
+                                </button>
+                            </div>
+                        </div>
+
+                        <button type="submit" id="pushBtn"
+                            class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white font-bold text-sm shadow-lg shadow-indigo-600/25 flex items-center justify-center gap-2 transition active:scale-[0.98]">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3" />
+                            </svg>
+                            <span>Push (Inserisci in cima)</span>
+                        </button>
+                    </form>
+
+                    <div class="my-4 border-t border-slate-800"></div>
+
+                    <!-- Pulsanti Pop & Peek -->
+                    <div class="grid grid-cols-2 gap-3">
+                        <button type="button" id="popBtn"
+                            class="py-3 px-3 rounded-xl bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/40 text-rose-300 hover:text-rose-200 font-bold text-sm flex items-center justify-center gap-1.5 transition active:scale-[0.98]">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 10l7-7m0 0l7 7m-7-7v18" />
+                            </svg>
+                            <span>Pop (Estrai)</span>
+                        </button>
+
+                        <button type="button" id="peekBtn"
+                            class="py-3 px-3 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 hover:text-amber-200 font-bold text-sm flex items-center justify-center gap-1.5 transition active:scale-[0.98]">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                            </svg>
+                            <span>Peek / Top</span>
+                        </button>
+                    </div>
+
+                    <!-- Utilità rapide: Riempi Casuale & Svuota -->
+                    <div class="grid grid-cols-2 gap-3 mt-3">
+                        <button type="button" id="fillRandomBtn"
+                            class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-xs flex items-center justify-center gap-1.5 transition active:scale-[0.98]">
+                            <span>⚡ Riempi casuale</span>
+                        </button>
+
+                        <button type="button" id="clearBtn"
+                            class="py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 hover:text-white font-semibold text-xs flex items-center justify-center gap-1.5 transition active:scale-[0.98]">
+                            <span>🗑️ Svuota (Clear)</span>
+                        </button>
+                    </div>
+
+                    <div class="my-4 border-t border-slate-800"></div>
+
+                    <!-- Selettore Capacità Massima -->
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <label for="capacitySlider" class="text-xs font-semibold text-slate-300">
+                                Capacità massima della pila
+                            </label>
+                            <span id="capacityBadge" class="px-2 py-0.5 rounded-md bg-cyan-500/20 text-cyan-300 font-mono text-xs font-bold border border-cyan-500/30">
+                                8 elementi
+                            </span>
+                        </div>
+                        <input type="range" id="capacitySlider" min="4" max="10" value="8"
+                            class="w-full accent-indigo-500 cursor-pointer h-2 bg-slate-800 rounded-lg" />
+                        <div class="flex justify-between text-[11px] font-mono text-slate-500 mt-1">
+                            <span>4</span>
+                            <span>6</span>
+                            <span>8</span>
+                            <span>10</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Mini-legenda Scorciatoie Tastiera -->
+                <div class="bg-slate-900/70 border border-slate-800/80 rounded-2xl p-4 text-xs text-slate-400">
+                    <p class="font-semibold text-slate-300 mb-2">⌨️ Scorciatoie rapide</p>
+                    <ul class="space-y-1.5">
+                        <li class="flex justify-between">
+                            <span>Inserisci elemento (Push)</span>
+                            <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 font-mono text-[11px] text-slate-200">Invio</kbd>
+                        </li>
+                        <li class="flex justify-between">
+                            <span>Estrai cima (Pop)</span>
+                            <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 font-mono text-[11px] text-slate-200">Alt + P</kbd>
+                        </li>
+                        <li class="flex justify-between">
+                            <span>Leggi cima (Peek)</span>
+                            <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 font-mono text-[11px] text-slate-200">Alt + K</kbd>
+                        </li>
+                    </ul>
+                </div>
+            </section>
+
+            <!-- COLONNA CENTRALE (4 col): Visualizzazione Grafica della Pila -->
+            <section class="lg:col-span-4 flex flex-col items-center">
+                <div class="w-full bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl bg-grid-pattern relative overflow-hidden">
+                    
+                    <!-- Intestazione Area Visuale -->
+                    <div class="flex items-center justify-between mb-4">
+                        <div>
+                            <h2 class="text-base font-bold text-white">Struttura Visiva</h2>
+                            <p class="text-[11px] text-slate-400">Ingresso e uscita solo dall'alto (TOP)</p>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-lg bg-slate-950/90 border border-slate-800 font-mono text-xs text-indigo-300">
+                            TOP = <strong id="topIndexLabel">-1</strong>
+                        </span>
+                    </div>
+
+                    <!-- Zona Ingresso / Uscita Superiore (Portal) -->
+                    <div class="flex flex-col items-center mb-3">
+                        <div class="flex items-center gap-2 text-[11px] font-mono uppercase tracking-widest text-slate-400">
+                            <span class="text-indigo-400">↓ PUSH</span>
+                            <span>•</span>
+                            <span class="text-rose-400">POP ↑</span>
+                        </div>
+                        <div class="w-48 sm:w-56 h-1.5 mt-1.5 rounded-full bg-gradient-to-r from-transparent via-indigo-500/60 to-transparent"></div>
+                    </div>
+
+                    <!-- Contenitore Fisico della Pila (Secchio aperto sopra, chiuso ai lati e in basso) -->
+                    <div class="relative flex justify-center items-end pt-4 pb-2">
+                        
+                        <!-- Contenitore verticale -->
+                        <div id="stackContainerWrapper" class="relative w-full max-w-[270px] sm:max-w-[290px]">
+                            
+                            <!-- Pareti laterali e fondo del contenitore (U-shape) -->
+                            <div id="stackBucket"
+                                class="relative w-full border-x-4 border-b-4 border-slate-600/90 rounded-b-3xl bg-slate-950/80 backdrop-blur-sm px-3 pb-3 pt-4 flex flex-col-reverse justify-start gap-2 transition-colors duration-300 shadow-inner"
+                                style="min-height: 416px;">
+                                
+                                <!-- Gli slot e gli elementi della pila verranno renderizzati dinamicamente qui -->
+                            </div>
+
+                            <!-- Base d'appoggio inferiore -->
+                            <div class="mt-2 text-center">
+                                <span class="inline-block px-3 py-0.5 rounded-full bg-slate-800/90 border border-slate-700 text-[10px] font-mono uppercase tracking-widest text-slate-400">
+                                    Fondo Pila (Index 0)
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
+            <!-- COLONNA DESTRA (4 col): Pseudocodice O(1) + Log Operazioni -->
+            <section class="lg:col-span-4 space-y-5">
+                
+                <!-- Scheda Pseudocodice & Complessità Temporale -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl">
+                    <div class="flex items-center justify-between mb-3">
+                        <h2 class="text-base font-bold text-white flex items-center gap-2">
+                            <span class="w-2 h-5 rounded-full bg-emerald-500"></span>
+                            Pseudocodice & Complessità
+                        </h2>
+                        <span id="complexityBadge" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 font-mono text-xs font-bold text-emerald-300">
+                            Tempo: O(1)
+                        </span>
+                    </div>
+
+                    <!-- Tab selettore operazione per pseudocodice -->
+                    <div class="grid grid-cols-3 gap-1.5 p-1 bg-slate-950 rounded-xl border border-slate-800 mb-3">
+                        <button type="button" data-code-tab="push"
+                            class="code-tab-btn py-1.5 rounded-lg text-xs font-mono font-bold bg-indigo-600 text-white transition">
+                            push(x)
+                        </button>
+                        <button type="button" data-code-tab="pop"
+                            class="code-tab-btn py-1.5 rounded-lg text-xs font-mono font-semibold text-slate-400 hover:text-white transition">
+                            pop()
+                        </button>
+                        <button type="button" data-code-tab="peek"
+                            class="code-tab-btn py-1.5 rounded-lg text-xs font-mono font-semibold text-slate-400 hover:text-white transition">
+                            peek()
+                        </button>
+                    </div>
+
+                    <!-- Box Codice Evidenziato -->
+                    <pre id="pseudoCodeBox" class="bg-slate-950 border border-slate-800/90 rounded-xl p-3.5 text-xs font-mono leading-relaxed text-slate-200 overflow-x-auto custom-scrollbar"></pre>
+
+                    <p id="operationExplanation" class="mt-3 text-xs text-slate-400 leading-relaxed">
+                        Inserisce un elemento in cima incrementando il puntatore <code class="text-indigo-300">TOP</code>. Non richiede di scorrere gli altri elementi: complessità costante <strong class="text-emerald-400">O(1)</strong>.
+                    </p>
+                </div>
+
+                <!-- Pannello Log delle Operazioni -->
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl flex flex-col h-[310px]">
+                    <div class="flex items-center justify-between mb-3">
+                        <h2 class="text-base font-bold text-white flex items-center gap-2">
+                            <span class="w-2 h-5 rounded-full bg-cyan-500"></span>
+                            Cronologia Operazioni
+                        </h2>
+                        <button type="button" id="clearLogBtn"
+                            class="text-xs text-slate-400 hover:text-slate-200 underline underline-offset-2 transition">
+                            Pulisci log
+                        </button>
+                    </div>
+
+                    <div id="logContainer" class="flex-1 overflow-y-auto space-y-2 pr-1 custom-scrollbar">
+                        <!-- Log entries dinamiche -->
+                    </div>
+                </div>
+
+            </section>
+        </div>
+    </main>
+
+    <!-- Modale Didattica: Cos'è una Pila (Stack) -->
+    <div id="infoModal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-extrabold text-white flex items-center gap-2">
+                    <span>📚</span> La Struttura Dati Pila (Stack)
+                </h3>
+                <button type="button" id="closeInfoModalBtn" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300">
+                    ✕
+                </button>
+            </div>
+            <div class="space-y-3 text-sm text-slate-300 leading-relaxed">
+                <p>
+                    Una <strong class="text-indigo-400">Pila (Stack)</strong> è una struttura dati lineare che segue il principio
+                    <strong class="text-white">LIFO (Last In, First Out)</strong>: l'ultimo elemento inserito è il primo ad essere estratto, proprio come una pila di piatti o di libri.
+                </p>
+                <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 space-y-2 text-xs">
+                    <p><strong class="text-indigo-400 font-mono">PUSH(x):</strong> Aggiunge un elemento in cima (<code class="text-slate-200">TOP</code>). Se la pila ha raggiunto la capacità massima, si verifica un <span class="text-rose-400 font-semibold">Stack Overflow</span>.</p>
+                    <p><strong class="text-rose-400 font-mono">POP():</strong> Rimuove e restituisce l'elemento in cima. Se la pila è vuota, si verifica un <span class="text-amber-400 font-semibold">Stack Underflow</span>.</p>
+                    <p><strong class="text-amber-400 font-mono">PEEK() / TOP():</strong> Legge l'elemento in cima senza rimuoverlo.</p>
+                </div>
+                <p class="text-xs text-slate-400">
+                    <strong>Applicazioni reali:</strong> Gestione delle chiamate a funzione (<em>Call Stack</em>), pulsante <em>Annulla (Ctrl+Z)</em> negli editor, cronologia del browser e valutazione di espressioni matematiche.
+                </p>
+            </div>
+            <div class="pt-2 flex justify-end">
+                <button type="button" id="gotItModalBtn" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm transition">
+                    Ho capito, inizia a simulare!
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * SIMULATORE INTERATTIVO DI PILA (STACK - LIFO)
+         * Architettura modulare single-file con gestione stato, animazioni, audio sintetizzato e log.
+         */
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- STATO DELL'APPLICAZIONE ---
+            const state = {
+                stack: [],               // Array degli elementi della pila (indice 0 = fondo)
+                maxCapacity: 8,          // Capacità massima configurabile (4..10)
+                lastPopped: null,        // Ultimo elemento rimosso con Pop
+                soundEnabled: true,      // Stato audio
+                isAnimating: false,      // Evita sovrapposizioni rapide durante Pop
+                activeCodeTab: 'push',   // Tab attivo nello pseudocodice
+                itemCounter: 1           // Contatore progressivo per colori/ID univoci
+            };
+
+            // Palette colori vivaci per i blocchi della pila
+            const blockThemes = [
+                'from-indigo-600 to-blue-600 border-indigo-400/50 shadow-indigo-500/20',
+                'from-violet-600 to-purple-600 border-violet-400/50 shadow-violet-500/20',
+                'from-cyan-600 to-teal-600 border-cyan-400/50 shadow-cyan-500/20',
+                'from-emerald-600 to-green-600 border-emerald-400/50 shadow-emerald-500/20',
+                'from-amber-600 to-orange-600 border-amber-400/50 shadow-amber-500/20',
+                'from-fuchsia-600 to-pink-600 border-fuchsia-400/50 shadow-fuchsia-500/20',
+            ];
+
+            // Sample values per riempimento rapido o suggerimenti
+            const sampleValues = [
+                '10', '25', '42', '99', '128', '256', '512', '1024',
+                'Nodo A', 'Nodo B', 'Main()', 'Auth()', '0x7F', 'PDF', 'Task #1', 'Data'
+            ];
+
+            // Pseudocodice e spiegazioni didattiche
+            const pseudoCodeData = {
+                push: {
+                    code: `funzione PUSH(pila, valore):
+  se pila.size == CAPACITA_MAX allora
+    errore "Stack Overflow!"
+  fine se
+  TOP ← TOP + 1
+  pila[TOP] ← valore
+  ritorna OK`,
+                    explanation: 'Inserisce un nuovo elemento in cima incrementando il puntatore TOP. Non richiede cicli o spostamenti di memoria: complessità temporale O(1).'
+                },
+                pop: {
+                    code: `funzione POP(pila):
+  se TOP == -1 allora
+    errore "Stack Underflow!"
+  fine se
+  estratto ← pila[TOP]
+  TOP ← TOP - 1
+  ritorna estratto`,
+                    explanation: 'Estrae e restituisce l’elemento puntato da TOP, decrementando poi il puntatore. Anche la rimozione avviene in tempo costante O(1).'
+                },
+                peek: {
+                    code: `funzione PEEK(pila):
+  se TOP == -1 allora
+    errore "Stack Underflow!"
+  fine se
+  ritorna pila[TOP] // Nessuna modifica`,
+                    explanation: 'Permette di ispezionare il valore attualmente in cima senza alterare la dimensione della pila o spostare TOP. Complessità O(1).'
+                }
+            };
+
+            // --- RIFERIMENTI DOM ---
+            const stackBucket = document.getElementById('stackBucket');
+            const stackInput = document.getElementById('stackInput');
+            const pushForm = document.getElementById('pushForm');
+            const popBtn = document.getElementById('popBtn');
+            const peekBtn = document.getElementById('peekBtn');
+            const clearBtn = document.getElementById('clearBtn');
+            const fillRandomBtn = document.getElementById('fillRandomBtn');
+            const suggestValBtn = document.getElementById('suggestValBtn');
+            const capacitySlider = document.getElementById('capacitySlider');
+            const capacityBadge = document.getElementById('capacityBadge');
+
+            // Indicatori di stato
+            const statSize = document.getElementById('statSize');
+            const statCapacity = document.getElementById('statCapacity');
+            const statStatusBadge = document.getElementById('statStatusBadge');
+            const statStatusDot = document.getElementById('statStatusDot');
+            const statStatusText = document.getElementById('statStatusText');
+            const statStatusEmoji = document.getElementById('statStatusEmoji');
+            const statLastPopped = document.getElementById('statLastPopped');
+            const topIndexLabel = document.getElementById('topIndexLabel');
+
+            // Avvisi e Log
+            const alertBanner = document.getElementById('alertBanner');
+            const alertBox = document.getElementById('alertBox');
+            const alertIcon = document.getElementById('alertIcon');
+            const alertTitle = document.getElementById('alertTitle');
+            const alertMessage = document.getElementById('alertMessage');
+            const closeAlertBtn = document.getElementById('closeAlertBtn');
+            const logContainer = document.getElementById('logContainer');
+            const clearLogBtn = document.getElementById('clearLogBtn');
+
+            // Pseudocodice e Modale
+            const pseudoCodeBox = document.getElementById('pseudoCodeBox');
+            const operationExplanation = document.getElementById('operationExplanation');
+            const codeTabBtns = document.querySelectorAll('.code-tab-btn');
+            const soundToggleBtn = document.getElementById('soundToggleBtn');
+            const soundIcon = document.getElementById('soundIcon');
+            const soundLabel = document.getElementById('soundLabel');
+            const infoModal = document.getElementById('infoModal');
+            const infoModalBtn = document.getElementById('infoModalBtn');
+            const closeInfoModalBtn = document.getElementById('closeInfoModalBtn');
+            const gotItModalBtn = document.getElementById('gotItModalBtn');
+
+            let alertTimeout = null;
+
+            // --- MOTORE AUDIO SINTETIZZATO (Tone.js) ---
+            let synth = null;
+            function playSound(type) {
+                if (!state.soundEnabled || typeof Tone === 'undefined') return;
+                try {
+                    if (Tone.context.state !== 'running') {
+                        Tone.start();
+                    }
+                    if (!synth) {
+                        synth = new Tone.PolySynth(Tone.Synth, {
+                            oscillator: { type: 'triangle' },
+                            envelope: { attack: 0.01, decay: 0.12, sustain: 0.05, release: 0.2 }
+                        }).toDestination();
+                        synth.volume.value = -10;
+                    }
+
+                    const now = Tone.now();
+                    if (type === 'push') {
+                        // Nota ascendente proporzionale all'altezza della pila
+                        const baseFreq = 260 + state.stack.length * 32;
+                        synth.triggerAttackRelease(baseFreq, '16n', now);
+                        synth.triggerAttackRelease(baseFreq * 1.25, '16n', now + 0.06);
+                    } else if (type === 'pop') {
+                        const baseFreq = 380 + state.stack.length * 25;
+                        synth.triggerAttackRelease(baseFreq, '16n', now);
+                        synth.triggerAttackRelease(baseFreq * 0.75, '16n', now + 0.06);
+                    } else if (type === 'peek') {
+                        synth.triggerAttackRelease('E5', '32n', now);
+                        synth.triggerAttackRelease('B5', '16n', now + 0.07);
+                    } else if (type === 'error') {
+                        synth.triggerAttackRelease(['F2', 'F#2'], '8n', now);
+                    } else if (type === 'clear') {
+                        synth.triggerAttackRelease(['C4', 'G3', 'C3'], '16n', now);
+                    }
+                } catch (err) {
+                    // Ignora silenziosamente eventuali blocchi autoplay del browser
+                }
+            }
+
+            // --- GESTIONE AVVISI VISIVI ---
+            function showAlert(type, title, message) {
+                if (alertTimeout) clearTimeout(alertTimeout);
+
+                alertBanner.classList.remove('hidden');
+                alertBox.className = 'rounded-2xl px-4 py-3 border flex items-center justify-between gap-3 shadow-lg transition-all';
+
+                if (type === 'error') {
+                    alertBox.classList.add('bg-rose-950/90', 'border-rose-500/60', 'text-rose-200', 'animate-shake');
+                    alertIcon.textContent = '🚨';
+                } else if (type === 'warning') {
+                    alertBox.classList.add('bg-amber-950/90', 'border-amber-500/60', 'text-amber-200', 'animate-shake');
+                    alertIcon.textContent = '⚠️';
+                } else if (type === 'peek') {
+                    alertBox.classList.add('bg-yellow-950/90', 'border-yellow-500/60', 'text-yellow-100');
+                    alertIcon.textContent = '👁️';
+                } else {
+                    alertBox.classList.add('bg-emerald-950/90', 'border-emerald-500/60', 'text-emerald-200');
+                    alertIcon.textContent = '✅';
+                }
+
+                alertTitle.textContent = title;
+                alertMessage.textContent = message;
+
+                alertTimeout = setTimeout(() => {
+                    alertBanner.classList.add('hidden');
+                }, 4200);
+            }
+
+            // --- LOG DELLE OPERAZIONI ---
+            function addLog(action, detail, status = 'info') {
+                const now = new Date();
+                const timeStr = now.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+                const entry = document.createElement('div');
+                let badgeClass = 'bg-slate-800 text-slate-300 border-slate-700';
+                let borderClass = 'border-slate-800 bg-slate-950/70';
+
+                if (status === 'push') {
+                    badgeClass = 'bg-indigo-500/20 text-indigo-300 border-indigo-500/30';
+                } else if (status === 'pop') {
+                    badgeClass = 'bg-rose-500/20 text-rose-300 border-rose-500/30';
+                } else if (status === 'peek') {
+                    badgeClass = 'bg-amber-500/20 text-amber-300 border-amber-500/30';
+                } else if (status === 'error') {
+                    badgeClass = 'bg-rose-600/30 text-rose-200 border-rose-500/50';
+                    borderClass = 'border-rose-500/40 bg-rose-950/30';
+                }
+
+                entry.className = `p-2.5 rounded-xl border ${borderClass} flex items-start justify-between gap-2 text-xs transition-all`;
+                entry.innerHTML = `
+                    <div class="flex items-start gap-2 min-w-0">
+                        <span class="px-1.5 py-0.5 rounded font-mono text-[10px] font-bold border shrink-0 ${badgeClass}">
+                            ${action}
+                        </span>
+                        <span class="text-slate-200 break-words leading-snug">${escapeHTML(detail)}</span>
+                    </div>
+                    <span class="text-[10px] font-mono text-slate-500 shrink-0">${timeStr}</span>
+                `;
+
+                logContainer.prepend(entry);
+            }
+
+            function escapeHTML(str) {
+                const div = document.createElement('div');
+                div.textContent = str;
+                return div.innerHTML;
+            }
+
+            // --- RENDERING DELLA PILA E AGGIORNAMENTO INDICATORI ---
+            function renderStack(newlyPushedId = null) {
+                const size = state.stack.length;
+                const cap = state.maxCapacity;
+
+                // Aggiorna contatori e indicatori di stato
+                statSize.textContent = size;
+                statCapacity.textContent = cap;
+                topIndexLabel.textContent = size === 0 ? '-1 (Vuota)' : `${size - 1}`;
+                statLastPopped.textContent = state.lastPopped !== null ? state.lastPopped : '—';
+
+                // Aggiorna stato Vuota / Normale / Piena
+                if (size === 0) {
+                    statStatusBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs sm:text-sm font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30';
+                    statStatusDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+                    statStatusText.textContent = 'Vuota (Empty)';
+                    statStatusEmoji.textContent = '📭';
+                    stackBucket.classList.remove('border-rose-500/80');
+                    stackBucket.classList.add('border-slate-600/90');
+                } else if (size >= cap) {
+                    statStatusBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs sm:text-sm font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40';
+                    statStatusDot.className = 'w-2 h-2 rounded-full bg-rose-400 animate-ping';
+                    statStatusText.textContent = 'Piena (Full)';
+                    statStatusEmoji.textContent = '🔥';
+                    stackBucket.classList.remove('border-slate-600/90');
+                    stackBucket.classList.add('border-rose-500/80');
+                } else {
+                    statStatusBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs sm:text-sm font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+                    statStatusDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+                    statStatusText.textContent = 'Normale';
+                    statStatusEmoji.textContent = '⚡';
+                    stackBucket.classList.remove('border-rose-500/80');
+                    stackBucket.classList.add('border-slate-600/90');
+                }
+
+                // Calcola altezza minima proporzionale alla capacità
+                const slotHeight = 46;
+                const gapHeight = 8;
+                stackBucket.style.minHeight = `${cap * (slotHeight + gapHeight) + 24}px`;
+
+                // Svuota e ricostruisci gli slot dal basso (index 0) verso l'alto (index cap - 1)
+                stackBucket.innerHTML = '';
+
+                for (let i = 0; i < cap; i++) {
+                    if (i < size) {
+                        const item = state.stack[i];
+                        const isTop = (i === size - 1);
+                        const isNew = (item.id === newlyPushedId);
+
+                        const el = document.createElement('div');
+                        el.dataset.index = i;
+                        el.className = `stack-item relative h-[46px] w-full rounded-xl bg-gradient-to-r ${item.theme} border px-3.5 flex items-center justify-between shadow-md select-none transition-all ${isNew ? 'animate-drop-in' : ''}`;
+
+                        el.innerHTML = `
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <span class="px-1.5 py-0.5 rounded bg-black/25 text-white/80 font-mono text-[10px] font-bold">
+                                    [${i}]
+                                </span>
+                                <span class="font-mono font-bold text-sm sm:text-base text-white truncate">
+                                    ${escapeHTML(item.value)}
+                                </span>
+                            </div>
+                            ${isTop ? `
+                                <span class="shrink-0 flex items-center gap-1 px-2 py-0.5 rounded-md bg-yellow-400 text-slate-950 font-mono text-[10px] font-extrabold tracking-wide shadow">
+                                    ◀ TOP
+                                </span>
+                            ` : `
+                                <span class="text-[10px] font-mono text-white/50">LIFO</span>
+                            `}
+                        `;
+
+                        stackBucket.appendChild(el);
+                    } else {
+                        // Slot vuoto segnaposto
+                        const emptySlot = document.createElement('div');
+                        emptySlot.className = 'h-[46px] w-full rounded-xl border border-dashed border-slate-800/90 bg-slate-900/30 px-3.5 flex items-center justify-between text-slate-600';
+                        emptySlot.innerHTML = `
+                            <span class="font-mono text-[10px]">[${i}]</span>
+                            <span class="text-[11px] font-mono italic">slot libero</span>
+                        `;
+                        stackBucket.appendChild(emptySlot);
+                    }
+                }
+            }
+
+            // --- OPERAZIONI DELLA PILA ---
+
+            // 1. PUSH (Inserisci)
+            function pushValue(rawValue) {
+                if (state.isAnimating) return;
+
+                const value = rawValue.trim();
+                if (!value) {
+                    showAlert('warning', 'Valore mancante', 'Inserisci un numero o un testo prima di eseguire Push.');
+                    stackInput.focus();
+                    return;
+                }
+
+                selectCodeTab('push');
+
+                // Controllo Stack Overflow
+                if (state.stack.length >= state.maxCapacity) {
+                    playSound('error');
+                    stackBucket.classList.remove('animate-shake');
+                    void stackBucket.offsetWidth; // trigger reflow
+                    stackBucket.classList.add('animate-shake');
+
+                    showAlert(
+                        'error',
+                        'STACK OVERFLOW!',
+                        `Impossibile inserire "${value}": la pila ha raggiunto la capacità massima (${state.maxCapacity}/${state.maxCapacity}).`
+                    );
+                    addLog('OVERFLOW', `Tentato push("${value}") a pila piena (${state.maxCapacity}/${state.maxCapacity})`, 'error');
+                    return;
+                }
+
+                const newItem = {
+                    id: state.itemCounter++,
+                    value: value,
+                    theme: blockThemes[(state.itemCounter - 1) % blockThemes.length]
+                };
+
+                state.stack.push(newItem);
+                playSound('push');
+                renderStack(newItem.id);
+
+                addLog('PUSH', `Inserito "${value}" all'indice [${state.stack.length - 1}] (Nuovo TOP)`, 'push');
+                stackInput.value = '';
+                stackInput.focus();
+            }
+
+            // 2. POP (Estrai)
+            function popValue() {
+                if (state.isAnimating) return;
+                selectCodeTab('pop');
+
+                // Controllo Stack Underflow
+                if (state.stack.length === 0) {
+                    playSound('error');
+                    stackBucket.classList.remove('animate-shake');
+                    void stackBucket.offsetWidth;
+                    stackBucket.classList.add('animate-shake');
+
+                    showAlert(
+                        'error',
+                        'STACK UNDERFLOW!',
+                        'Impossibile eseguire Pop: la pila è completamente vuota (TOP = -1).'
+                    );
+                    addLog('UNDERFLOW', 'Tentato pop() su pila vuota', 'error');
+                    return;
+                }
+
+                state.isAnimating = true;
+                const topIndex = state.stack.length - 1;
+                const topElementDOM = stackBucket.querySelector(`.stack-item[data-index="${topIndex}"]`);
+
+                playSound('pop');
+
+                if (topElementDOM) {
+                    topElementDOM.classList.add('animate-pop-out');
+                }
+
+                setTimeout(() => {
+                    const poppedItem = state.stack.pop();
+                    state.lastPopped = poppedItem.value;
+                    state.isAnimating = false;
+                    renderStack();
+                    addLog('POP', `Estratto "${poppedItem.value}" dalla cima (indice [${topIndex}])`, 'pop');
+                }, 340);
+            }
+
+            // 3. PEEK / TOP (Leggi cima senza rimuovere)
+            function peekValue() {
+                if (state.isAnimating) return;
+                selectCodeTab('peek');
+
+                if (state.stack.length === 0) {
+                    playSound('error');
+                    stackBucket.classList.remove('animate-shake');
+                    void stackBucket.offsetWidth;
+                    stackBucket.classList.add('animate-shake');
+
+                    showAlert(
+                        'error',
+                        'STACK UNDERFLOW (Peek)!',
+                        'Nessun elemento da leggere in cima: la pila è vuota.'
+                    );
+                    addLog('UNDERFLOW', 'Tentato peek() su pila vuota', 'error');
+                    return;
+                }
+
+                const topIndex = state.stack.length - 1;
+                const topItem = state.stack[topIndex];
+                const topElementDOM = stackBucket.querySelector(`.stack-item[data-index="${topIndex}"]`);
+
+                playSound('peek');
+
+                if (topElementDOM) {
+                    topElementDOM.classList.remove('animate-peek');
+                    void topElementDOM.offsetWidth;
+                    topElementDOM.classList.add('animate-peek');
+                }
+
+                showAlert(
+                    'peek',
+                    `PEEK / TOP: "${topItem.value}"`,
+                    `L'elemento in cima si trova all'indice [${topIndex}] e NON è stato rimosso dalla pila.`
+                );
+                addLog('PEEK', `Letto valore in cima: "${topItem.value}" (indice [${topIndex}])`, 'peek');
+            }
+
+            // 4. CLEAR (Svuota)
+            function clearStack() {
+                if (state.isAnimating) return;
+                if (state.stack.length === 0) {
+                    showAlert('warning', 'Pila già vuota', 'Non ci sono elementi da rimuovere.');
+                    return;
+                }
+                const prevCount = state.stack.length;
+                state.stack = [];
+                playSound('clear');
+                renderStack();
+                showAlert('success', 'Pila svuotata', `Rimossi ${prevCount} elementi. TOP reimpostato a -1.`);
+                addLog('CLEAR', `Pila svuotata (${prevCount} elementi rimossi)`, 'info');
+            }
+
+            // 5. RIEMPI CASUALE
+            function fillRandomStack() {
+                if (state.isAnimating) return;
+                state.stack = [];
+                // Riempi fino a capacity - 1 (o almeno 4) così l'utente può subito testare un Push o un Overflow
+                const targetCount = Math.max(3, state.maxCapacity - 1);
+                const shuffled = [...sampleValues].sort(() => Math.random() - 0.5);
+
+                for (let i = 0; i < targetCount; i++) {
+                    state.stack.push({
+                        id: state.itemCounter++,
+                        value: shuffled[i % shuffled.length],
+                        theme: blockThemes[(state.itemCounter - 1) % blockThemes.length]
+                    });
+                }
+
+                playSound('push');
+                renderStack(state.stack[state.stack.length - 1].id);
+                addLog('AUTO-FILL', `Generati ${targetCount} elementi casuali (1 slot libero rimanente)`, 'push');
+            }
+
+            // --- GESTIONE PSEUDOCODICE ---
+            function selectCodeTab(tabName) {
+                state.activeCodeTab = tabName;
+                codeTabBtns.forEach(btn => {
+                    if (btn.dataset.codeTab === tabName) {
+                        btn.className = 'code-tab-btn py-1.5 rounded-lg text-xs font-mono font-bold bg-indigo-600 text-white transition';
+                    } else {
+                        btn.className = 'code-tab-btn py-1.5 rounded-lg text-xs font-mono font-semibold text-slate-400 hover:text-white transition';
+                    }
+                });
+
+                const data = pseudoCodeData[tabName];
+                pseudoCodeBox.textContent = data.code;
+                operationExplanation.textContent = data.explanation;
+            }
+
+            // --- EVENT LISTENERS ---
+            pushForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                pushValue(stackInput.value);
+            });
+
+            popBtn.addEventListener('click', popValue);
+            peekBtn.addEventListener('click', peekValue);
+            clearBtn.addEventListener('click', clearStack);
+            fillRandomBtn.addEventListener('click', fillRandomStack);
+
+            suggestValBtn.addEventListener('click', () => {
+                const randomVal = sampleValues[Math.floor(Math.random() * sampleValues.length)];
+                stackInput.value = randomVal;
+                stackInput.focus();
+            });
+
+            capacitySlider.addEventListener('input', (e) => {
+                const newCap = parseInt(e.target.value, 10);
+                state.maxCapacity = newCap;
+                capacityBadge.textContent = `${newCap} elementi`;
+
+                // Se la pila attuale supera la nuova capacità, tronca dall'alto
+                if (state.stack.length > newCap) {
+                    const removed = state.stack.length - newCap;
+                    state.stack = state.stack.slice(0, newCap);
+                    addLog('RESIZE', `Capacità ridotta a ${newCap}: troncati ${removed} elementi in eccesso dalla cima`, 'info');
+                }
+                renderStack();
+            });
+
+            codeTabBtns.forEach(btn => {
+                btn.addEventListener('click', () => selectCodeTab(btn.dataset.codeTab));
+            });
+
+            closeAlertBtn.addEventListener('click', () => {
+                alertBanner.classList.add('hidden');
+            });
+
+            clearLogBtn.addEventListener('click', () => {
+                logContainer.innerHTML = '';
+                addLog('SYSTEM', 'Cronologia operazioni azzerata', 'info');
+            });
+
+            soundToggleBtn.addEventListener('click', () => {
+                state.soundEnabled = !state.soundEnabled;
+                soundIcon.textContent = state.soundEnabled ? '🔊' : '🔇';
+                soundLabel.textContent = state.soundEnabled ? 'Audio ON' : 'Audio OFF';
+            });
+
+            // Modale didattica
+            infoModalBtn.addEventListener('click', () => {
+                infoModal.classList.remove('hidden');
+                infoModal.classList.add('flex');
+            });
+            const closeModal = () => {
+                infoModal.classList.add('hidden');
+                infoModal.classList.remove('flex');
+            };
+            closeInfoModalBtn.addEventListener('click', closeModal);
+            gotItModalBtn.addEventListener('click', closeModal);
+            infoModal.addEventListener('click', (e) => {
+                if (e.target === infoModal) closeModal();
+            });
+
+            // Scorciatoie da tastiera
+            document.addEventListener('keydown', (e) => {
+                if (e.altKey && e.key.toLowerCase() === 'p') {
+                    e.preventDefault();
+                    popValue();
+                } else if (e.altKey && e.key.toLowerCase() === 'k') {
+                    e.preventDefault();
+                    peekValue();
+                }
+            });
+
+            // --- INIZIALIZZAZIONE ---
+            selectCodeTab('push');
+            // Inseriamo 3 elementi iniziali dimostrativi per mostrare subito la struttura LIFO
+            ['10', '20', '30'].forEach((val) => {
+                state.stack.push({
+                    id: state.itemCounter++,
+                    value: val,
+                    theme: blockThemes[(state.itemCounter - 1) % blockThemes.length]
+                });
+            });
+            renderStack();
+            addLog('INIT', 'Simulatore avviato con 3 elementi iniziali (10, 20, 30)', 'info');
+        });
+    </script>
+</body>
+</html>
