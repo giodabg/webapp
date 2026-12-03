@@ -1,13 +1,15 @@
 # L2 – Quando si raggiunge una soglia? Horner e bisezione
 
 **Informatica – Classe quinta, Liceo scientifico, opzione Scienze applicate**  
-**Introduzione al laboratorio – 10 minuti**
+**Introduzione al laboratorio**
 
 ## 1. Dal consumo energetico alle emissioni
 
 Nel laboratorio precedente abbiamo confrontato consumi energetici e ragionato sulle incertezze dei dati. Se il nostro obiettivo è ridurre le emissioni di CO₂ associate al tragitto casa-scuola, confrontare soltanto l'energia consumata è sufficiente? Occorre considerare anche come viene prodotta l'energia e, nel confronto fra mezzi di trasporto, quante persone vengono trasportate.
 
 In questo laboratorio analizzeremo due problemi ambientali mediante programmi Python. Non cercheremo di ricostruire le leggi fisiche dei fenomeni: utilizzeremo modelli assegnati per esplorare scenari, individuare soglie e motivare decisioni.
+
+Lo scopo di questo laboratorio è comprendere che non stiamo imparando un algoritmo per risolvere un singolo problema, ma uno strumento informatico riutilizzabile per affrontare un'intera classe di problemi.
 
 ## 2. Due problemi, una strategia informatica
 
@@ -61,15 +63,14 @@ Lavoreremo in Google Colab. I dati degli scenari sono sintetici e già disponibi
 
 ## 6. Percorso di lavoro
 
-| Fase | Durata | Attività |
+| Fase |  Attività |
 |---|---:|---|
-| Introduzione e teoria base | 60 min | Presentazione, esempi e criteri di scelta |
-| Colab base | 60 min | Mobilità: applicazione guidata |
-| Colab sfida A | 50 min | Confronto delle strategie; salvataggio |
-| Restituzione o recupero | 10 min | Terza lezione |
-| Colab sfida B | 60 min | Ripresa, soglia e scenario alternativo |
+| Introduzione e teoria base | Presentazione, esempi e criteri di scelta |
+| Colab base | Mobilità: applicazione guidata |
+| Colab sfida A |Confronto delle strategie; salvataggio |
+| Colab sfida B | Ripresa, soglia e scenario alternativo |
 
-L'approfondimento facoltativo (115–125 minuti aggiuntivi: 25–35 di lettura e due unità operative da 45) introduce Horner multivariato, Newton e il confronto tra algoritmi e parametrizzazioni.
+L'approfondimento facoltativo introduce Horner multivariato, Newton e il confronto tra algoritmi e parametrizzazioni.
 
 ## 7. Che cosa consegnare
 
@@ -81,7 +82,7 @@ Un risultato numerico senza spiegazione non è sufficiente: una conclusione deve
 
 ## 8. Domande per iniziare
 
-1. Due auto che percorrono la stessa distanza alla stessa velocità massima producono necessariamente le stesse emissioni?
+1. Due auto che percorrono la stessa distanza, che raggiungono la stessa velocità massima, producono necessariamente le stesse emissioni?
 2. Spegnere il riscaldamento quando un ambiente è inutilizzato conviene sempre?
-3. Come individueresti il valore di un parametro oltre il quale cambia una conclusione?
+3. Come individueresti il valore di un parametro oltre il quale cambia una conclusione, in cui si confrontano scenari differenti?
 4. È possibile utilizzare lo stesso algoritmo per risolvere problemi apparentemente molto differenti?
