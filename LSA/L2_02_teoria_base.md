@@ -96,7 +96,7 @@ Horner richiede `n` moltiplicazioni e `n` addizioni per un polinomio di grado `n
 
 Per il cubico dell'esempio, contando le potenze come moltiplicazioni ripetute e senza riutilizzarle, la forma diretta richiede 6 moltiplicazioni e 3 addizioni/sottrazioni; Horner ne richiede 3 e 3. L'operatore Python `**` non è necessariamente implementato in questo modo: il conteggio teorico non è una misura del tempo effettivo di esecuzione.
 
-Le due forme sono matematicamente equivalenti. Con numeri floating point possono però produrre piccole differenze di arrotondamento. Per verificare il codice:
+Le due forme sono matematicamente equivalenti. Con numeri floating point possono però produrre piccole differenze di arrotondamento. Per verificare automaticamente che horner e valuta_diretto diano lo stesso risultato per lo stesso polinomio su diversi valori di x, si può utilizzare un for che assegna a x i valori [-2, 0, 0.1, 1, 2]. Per ogni valore di x si controlla se i valori calcolati con horner(c, x) e con valuta_diretto(c, x) sono "identici" tollerando le piccole differenze di arrotondamento tipiche dei numeri in virgola mobile (isclose). La presenze di assert all'inizio dell'istruzione serve per segnalare un errore (AssertionError) se la discrepanza supera le soglie stabilite.
 
 ```python
 from math import isclose
