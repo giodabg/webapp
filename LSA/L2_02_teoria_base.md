@@ -3,7 +3,7 @@
 **Informatica – Classe quinta, Liceo scientifico, opzione Scienze applicate**  
 **Tempo indicativo: 50 minuti**
 
-## 1. Dal problema reale alla funzione (5 min)
+## 1. Dal problema reale alla funzione
 
 Un modello computazionale associa a determinati ingressi un risultato. Per esempio, una funzione `risultato(x, p)` restituisce una grandezza di interesse in funzione di una variabile `x` e di un parametro `p`.
 
@@ -23,7 +23,7 @@ La funzione `risultato` è qui un'interfaccia esemplificativa, non una funzione 
 
 Nei confronti bisogna mantenere uguali le condizioni che non si vogliono studiare, rispettare le unità e verificare che gli ingressi appartengano al dominio ammissibile. Non è necessario che tutte le grandezze siano uguali: alcune possono cambiare come conseguenza dello scenario.
 
-## 2. Valutazione diretta di un polinomio (5 min)
+## 2. Valutazione diretta di un polinomio
 
 Consideriamo il polinomio:
 
@@ -33,10 +33,10 @@ $$P(x)=2x^3-3x^2+4x-5$$
 def diretto(x):
     return 2*x**3 - 3*x**2 + 4*x - 5
 
-print(diretto(2))  # 7
+print(diretto(2))           # valore calcolato 7
 ```
 
-Per rappresentare un polinomio generico utilizziamo una lista di coefficienti in ordine crescente di grado: `[-5, 4, -3, 2]`. L'elemento di indice `i` moltiplica `x**i`.
+Per rappresentare un polinomio generico utilizziamo una lista di coefficienti in ordine crescente di grado. Per esempio per il polinomio precedente abbiamo: `[-5, 4, -3, 2]`. L'elemento di indice `i` moltiplica `x**i`.
 
 ```python
 def valuta_diretto(c, x):
@@ -45,7 +45,7 @@ def valuta_diretto(c, x):
 
 La valutazione diretta è leggibile e utile come riferimento per verificare altre implementazioni. Quando il grado cresce o il polinomio viene valutato molte volte, possiamo organizzare diversamente le operazioni.
 
-## 3. Metodo di Horner (10 min)
+## 3. Metodo di Horner
 
 ### 3.1 Riorganizzare il calcolo
 
@@ -69,20 +69,20 @@ Per `x = 2`:
 
 Ogni passaggio usa il risultato precedente. Non occorre calcolare separatamente le potenze.
 
-### 3.2 Algoritmo generale
+### 3.2 Algoritmo generale di Horner
 
-Per un polinomio di grado `n`, inizializza l'accumulatore con il coefficiente di grado massimo. Percorri gli altri coefficienti dal grado più alto a quello più basso, moltiplicando l'accumulatore per `x` e aggiungendo il coefficiente corrente.
+Per un polinomio di grado `n`, inizializza il risultato p con il coefficiente di grado massimo (quello che nel vettore si trova a destra). Percorre gli altri coefficienti dal grado più alto a quello più basso, moltiplicando il risultato per `x` e aggiungendo il coefficiente corrente.
 
 ```python
 def horner(c, x):
     if len(c) == 0:
         raise ValueError("Lista dei coefficienti vuota")
-    p = c[-1]
-    for ci in reversed(c[:-1]):
+    p = c[-1]                        # inizializza p con l'ultimo elemento della lista, coefficiente di grado massimo (2).
+    for ci in reversed(c[:-1]):      # inserisce in ci tutti i coefficienti tranne l'ultimo ([-5, 4, -3]) partendo dal penultimo.
         p = p*x + ci
     return p
 
-print(horner([-5, 4, -3, 2], 2))  # 7
+print(horner([-5, 4, -3, 2], 2))     # valore calcolato 7
 ```
 
 I coefficienti mancanti devono essere rappresentati da zeri: `x**3 + 2` corrisponde a `[2, 0, 0, 1]`. Un polinomio costante ha una lista di un solo elemento.
@@ -100,15 +100,14 @@ from math import isclose
 
 c = [-5, 4, -3, 2]
 for x in [-2, 0, 0.1, 1, 2]:
-    assert isclose(horner(c, x), valuta_diretto(c, x),
-                   rel_tol=1e-9, abs_tol=1e-12)
+    assert isclose(horner(c, x), valuta_diretto(c, x), rel_tol=1e-9, abs_tol=1e-12)
 ```
 
 Questi test verificano alcuni casi, non dimostrano la correttezza per tutti gli ingressi.
 
 **Quando scegliere Horner?** Quando il calcolo è polinomiale, specialmente se viene ripetuto molte volte. Per un'espressione molto semplice la forma diretta può essere altrettanto adeguata. Horner non è un algoritmo per trovare gli zeri.
 
-## 4. Formulare un problema di ricerca degli zeri (5 min)
+## 4. Formulare un problema di ricerca degli zeri
 
 Supponiamo di voler trovare il valore di `x` per cui `g(x)` raggiunge un obiettivo `T`.
 
@@ -125,9 +124,17 @@ def f(x):
 
 In questo esempio esiste una soluzione analitica, la radice quadrata di 2. La utilizziamo per capire e verificare un metodo numerico che sarà utile anche quando non disponiamo di una formula inversa semplice.
 
+Supponiamo di voler risolvere:
+
+$$2x^3 - 3x^2 + 4x - 5 = \cos(x)$$
+
+Portando tutto a sinistra, la funzione residuo è:
+
+$$f(x) = (2x^3 - 3x^2 + 4x - 5) - \cos(x)$$
+
 Prima di scegliere il metodo, esploriamo la funzione con una tabella o un grafico e individuiamo un intervallo ammissibile. Un grafico suggerisce dove cercare, ma non garantisce da solo la presenza o l'assenza di uno zero.
 
-## 5. Metodo di bisezione (15 min)
+## 5. Metodo di bisezione
 
 ### 5.1 Condizioni di applicabilità
 
@@ -190,19 +197,25 @@ from math import isfinite
 def bisezione(f, a, b, tolleranza, max_iter=100):
     if not all(isfinite(v) for v in (a, b, tolleranza)):
         raise ValueError("Estremi e tolleranza devono essere finiti")
-    if a >= b or tolleranza <= 0 or max_iter < 0:
+    if a >= b or tolleranza <= 0 or max_iter < 0:  # si controllano l'intervallo, la tolleranza e il numero massimo di iterazioni
         raise ValueError("Intervallo, tolleranza o limite non validi")
 
-    fa, fb = f(a), f(b)
+    # si calcola la funzione agli estremi e si controlla che siano i valori siano finiti
+    fa = f(a)
+    fb = f(b)
     if not (isfinite(fa) and isfinite(fb)):
         raise ValueError("Funzione non finita agli estremi")
+
+    # se la funzione agli estremi vale 0 la ricerca dello zero finisce qui
     if fa == 0:
         return a
     if fb == 0:
         return b
-    if (fa > 0) == (fb > 0):
+    # gli estremi devono soddisfare la condizione necessaria per applicare il teorema degli zeri
+    if fa * fm > 0:
         raise ValueError("Nessun cambio di segno agli estremi")
 
+    # metodo di bisezione
     n = 0
     while (b-a)/2 > tolleranza:
         if n >= max_iter:
@@ -215,15 +228,21 @@ def bisezione(f, a, b, tolleranza, max_iter=100):
             raise ValueError("Funzione non finita")
         if fm == 0:
             return m
-        if (fa > 0) == (fm > 0):
-            a, fa = m, fm
+        if fa * fm > 0:
+            a, fa = m, fm     #
         else:
             b, fb = m, fm
         n += 1
     return a + (b-a)/2
 
+# calcoliamo lo zero di questa funzione $f(x) = x^2 - 2$, la cui radice è $\sqrt{2} \approx 1.4142135$
+def f(x):
+    return x**2 - 2
+
 x = bisezione(f, 1, 2, 0.01)
-print(x, f(x))  # 1.4140625, -0.00042724609375
+print(x, f(x))          # valore di x  1.4140625, valore di f(x) -0.00042724609375
+
+# L'algoritmo restituisce 1.4140625, che dista meno di 0.01 dalla radice reale (infatti $\frac{2 - 1}{2^7} = \frac{1}{128} = 0.0078125 \le 0.01$). In quel punto f(x) vale circa -0.000427, molto vicino a 0.
 ```
 
 Nel Colab base estenderai questa interfaccia: restituirai una tripla `(x, numero_dimezzamenti, semilarghezza)` anziché il solo `x`. In caso di radice esatta, la semilarghezza restituita è zero. Nei Colab successivi riutilizza la versione del Colab base e accedi alla soluzione con `[0]`.
@@ -232,7 +251,7 @@ La funzione riceve un'altra funzione come parametro: per riutilizzare la bisezio
 
 I controlli numerici non possono verificare automaticamente la continuità: questa è una responsabilità di chi sceglie il metodo. La versione didattica del Colab potrà esporre anche intervallo finale e numero di iterazioni.
 
-## 6. Scelta, arresto e validazione (10 min)
+## 6. Scelta, arresto e validazione
 
 ### 6.1 Scegliere lo strumento appropriato
 
@@ -282,4 +301,4 @@ Problema reale → Modello e scenario → Funzione da valutare
 4. Se l'intervallo finale è `[3.20, 3.22]`, quale punto restituisci e quale errore massimo puoi garantire?
 5. Perché una soluzione molto precisa non dimostra che il modello rappresenti fedelmente la realtà?
 
-**Riscontri:** 1. `[-2,0,3]`, due moltiplicazioni. 2. `g(x)-12`. 3. No. 4. 3,21; errore massimo 0,01, sotto le ipotesi della bisezione. 5. La precisione riguarda il calcolo sul modello, non la validità delle ipotesi e dei dati.
+**Soluzioni:** 1. `[-2,0,3]`, due moltiplicazioni. 2. `g(x)-12`. 3. No. 4. 3,21; errore massimo 0,01, sotto le ipotesi della bisezione. 5. La precisione riguarda il calcolo sul modello, non la validità delle ipotesi e dei dati.
