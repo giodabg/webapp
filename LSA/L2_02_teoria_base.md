@@ -244,9 +244,8 @@ def f(x):
 
 x = bisezione(f, 1, 2, 0.01)
 print(x, f(x))          # valore di x  1.4140625, valore di f(x) -0.00042724609375
-
-# L'algoritmo restituisce 1.4140625, che dista meno di 0.01 dalla radice reale (infatti $\frac{2 - 1}{2^7} = \frac{1}{128} = 0.0078125 \le 0.01$). In quel punto f(x) vale circa -0.000427, molto vicino a 0.
 ```
+L'algoritmo restituisce 1.4140625, che dista meno di 0.01 dalla radice reale (infatti $\frac{2 - 1}{2^7} = \frac{1}{128} = 0.0078125 \le 0.01$). In quel punto f(x) vale circa -0.000427, molto vicino a 0.
 
 Nel Colab base estenderai questa interfaccia: restituirai una tripla `(x, numero_dimezzamenti, semilarghezza)` anziché il solo `x`. In caso di radice esatta, la semilarghezza restituita è zero. Nei Colab successivi riutilizza la versione del Colab base e accedi alla soluzione con `[0]`.
 
