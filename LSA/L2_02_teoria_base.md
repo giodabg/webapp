@@ -33,7 +33,7 @@ $$P(x)=2x^3-3x^2+4x-5$$
 def diretto(x):
     return 2*x**3 - 3*x**2 + 4*x - 5
 
-print(diretto(2))           # valore calcolato 7
+print(diretto(2))               # valore calcolato 7
 ```
 
 Per rappresentare un polinomio generico utilizziamo una lista di coefficienti in ordine crescente di grado. Per esempio per il polinomio precedente abbiamo: `[-5, 4, -3, 2]`. L'elemento di indice `i` moltiplica `x**i`.
@@ -41,6 +41,9 @@ Per rappresentare un polinomio generico utilizziamo una lista di coefficienti in
 ```python
 def valuta_diretto(c, x):
     return sum(ci * x**i for i, ci in enumerate(c))
+
+c = [-5, 4, -3, 2]
+print(valuta_diretto(c, 2))      # valore calcolato: 7
 ```
 
 La valutazione diretta è leggibile e utile come riferimento per verificare altre implementazioni. Quando il grado cresce o il polinomio viene valutato molte volte, possiamo organizzare diversamente le operazioni.
