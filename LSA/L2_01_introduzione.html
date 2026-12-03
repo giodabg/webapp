@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>L2_01_introduzione.md</title>
+<meta http-equiv="Content-type" content="text/html;charset=UTF-8">
+
+<style>
+/* https://github.com/microsoft/vscode/blob/master/extensions/markdown-language-features/media/markdown.css */
+/*---------------------------------------------------------------------------------------------
+ *  Copyright (c) Microsoft Corporation. All rights reserved.
+ *  Licensed under the MIT License. See License.txt in the project root for license information.
+ *--------------------------------------------------------------------------------------------*/
+
+body {
+	font-family: var(--vscode-markdown-font-family, -apple-system, BlinkMacSystemFont, "Segoe WPC", "Segoe UI", "Ubuntu", "Droid Sans", sans-serif);
+	font-size: var(--vscode-markdown-font-size, 14px);
+	padding: 0 26px;
+	line-height: var(--vscode-markdown-line-height, 22px);
+	word-wrap: break-word;
+}
+
+#code-csp-warning {
+	position: fixed;
+	top: 0;
+	right: 0;
+	color: white;
+	margin: 16px;
+	text-align: center;
+	font-size: 12px;
+	font-family: sans-serif;
+	background-color:#444444;
+	cursor: pointer;
+	padding: 6px;
+	box-shadow: 1px 1px 1px rgba(0,0,0,.25);
+}
+
+#code-csp-warning:hover {
+	text-decoration: none;
+	background-color:#007acc;
+	box-shadow: 2px 2px 2px rgba(0,0,0,.25);
+}
+
+body.scrollBeyondLastLine {
+	margin-bottom: calc(100vh - 22px);
+}
+
+body.showEditorSelection .code-line {
+	position: relative;
+}
+
+body.showEditorSelection .code-active-line:before,
+body.showEditorSelection .code-line:hover:before {
+	content: "";
+	display: block;
+	position: absolute;
+	top: 0;
+	left: -12px;
+	height: 100%;
+}
+
+body.showEditorSelection li.code-active-line:before,
+body.showEditorSelection li.code-line:hover:before {
+	left: -30px;
+}
+
+.vscode-light.showEditorSelection .code-active-line:before {
+	border-left: 3px solid rgba(0, 0, 0, 0.15);
+}
+
+.vscode-light.showEditorSelection .code-line:hover:before {
+	border-left: 3px solid rgba(0, 0, 0, 0.40);
+}
+
+.vscode-light.showEditorSelection .code-line .code-line:hover:before {
+	border-left: none;
+}
+
+.vscode-dark.showEditorSelection .code-active-line:before {
+	border-left: 3px solid rgba(255, 255, 255, 0.4);
+}
+
+.vscode-dark.showEditorSelection .code-line:hover:before {
+	border-left: 3px solid rgba(255, 255, 255, 0.60);
+}
+
+.vscode-dark.showEditorSelection .code-line .code-line:hover:before {
+	border-left: none;
+}
+
+.vscode-high-contrast.showEditorSelection .code-active-line:before {
+	border-left: 3px solid rgba(255, 160, 0, 0.7);
+}
+
+.vscode-high-contrast.showEditorSelection .code-line:hover:before {
+	border-left: 3px solid rgba(255, 160, 0, 1);
+}
+
+.vscode-high-contrast.showEditorSelection .code-line .code-line:hover:before {
+	border-left: none;
+}
+
+img {
+	max-width: 100%;
+	max-height: 100%;
+}
+
+a {
+	text-decoration: none;
+}
+
+a:hover {
+	text-decoration: underline;
+}
+
+a:focus,
+input:focus,
+select:focus,
+textarea:focus {
+	outline: 1px solid -webkit-focus-ring-color;
+	outline-offset: -1px;
+}
+
+hr {
+	border: 0;
+	height: 2px;
+	border-bottom: 2px solid;
+}
+
+h1 {
+	padding-bottom: 0.3em;
+	line-height: 1.2;
+	border-bottom-width: 1px;
+	border-bottom-style: solid;
+}
+
+h1, h2, h3 {
+	font-weight: normal;
+}
+
+table {
+	border-collapse: collapse;
+}
+
+table > thead > tr > th {
+	text-align: left;
+	border-bottom: 1px solid;
+}
+
+table > thead > tr > th,
+table > thead > tr > td,
+table > tbody > tr > th,
+table > tbody > tr > td {
+	padding: 5px 10px;
+}
+
+table > tbody > tr + tr > td {
+	border-top: 1px solid;
+}
+
+blockquote {
+	margin: 0 7px 0 5px;
+	padding: 0 16px 0 10px;
+	border-left-width: 5px;
+	border-left-style: solid;
+}
+
+code {
+	font-family: Menlo, Monaco, Consolas, "Droid Sans Mono", "Courier New", monospace, "Droid Sans Fallback";
+	font-size: 1em;
+	line-height: 1.357em;
+}
+
+body.wordWrap pre {
+	white-space: pre-wrap;
+}
+
+pre:not(.hljs),
+pre.hljs code > div {
+	padding: 16px;
+	border-radius: 3px;
+	overflow: auto;
+}
+
+pre code {
+	color: var(--vscode-editor-foreground);
+	tab-size: 4;
+}
+
+/** Theming */
+
+.vscode-light pre {
+	background-color: rgba(220, 220, 220, 0.4);
+}
+
+.vscode-dark pre {
+	background-color: rgba(10, 10, 10, 0.4);
+}
+
+.vscode-high-contrast pre {
+	background-color: rgb(0, 0, 0);
+}
+
+.vscode-high-contrast h1 {
+	border-color: rgb(0, 0, 0);
+}
+
+.vscode-light table > thead > tr > th {
+	border-color: rgba(0, 0, 0, 0.69);
+}
+
+.vscode-dark table > thead > tr > th {
+	border-color: rgba(255, 255, 255, 0.69);
+}
+
+.vscode-light h1,
+.vscode-light hr,
+.vscode-light table > tbody > tr + tr > td {
+	border-color: rgba(0, 0, 0, 0.18);
+}
+
+.vscode-dark h1,
+.vscode-dark hr,
+.vscode-dark table > tbody > tr + tr > td {
+	border-color: rgba(255, 255, 255, 0.18);
+}
+
+</style>
+
+<style>
+/* Tomorrow Theme */
+/* http://jmblog.github.com/color-themes-for-google-code-highlightjs */
+/* Original theme - https://github.com/chriskempson/tomorrow-theme */
+
+/* Tomorrow Comment */
+.hljs-comment,
+.hljs-quote {
+	color: #8e908c;
+}
+
+/* Tomorrow Red */
+.hljs-variable,
+.hljs-template-variable,
+.hljs-tag,
+.hljs-name,
+.hljs-selector-id,
+.hljs-selector-class,
+.hljs-regexp,
+.hljs-deletion {
+	color: #c82829;
+}
+
+/* Tomorrow Orange */
+.hljs-number,
+.hljs-built_in,
+.hljs-builtin-name,
+.hljs-literal,
+.hljs-type,
+.hljs-params,
+.hljs-meta,
+.hljs-link {
+	color: #f5871f;
+}
+
+/* Tomorrow Yellow */
+.hljs-attribute {
+	color: #eab700;
+}
+
+/* Tomorrow Green */
+.hljs-string,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-addition {
+	color: #718c00;
+}
+
+/* Tomorrow Blue */
+.hljs-title,
+.hljs-section {
+	color: #4271ae;
+}
+
+/* Tomorrow Purple */
+.hljs-keyword,
+.hljs-selector-tag {
+	color: #8959a8;
+}
+
+.hljs {
+	display: block;
+	overflow-x: auto;
+	color: #4d4d4c;
+	padding: 0.5em;
+}
+
+.hljs-emphasis {
+	font-style: italic;
+}
+
+.hljs-strong {
+	font-weight: bold;
+}
+</style>
+
+<style>
+/*
+ * Markdown PDF CSS
+ */
+
+ body {
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe WPC", "Segoe UI", "Ubuntu", "Droid Sans", sans-serif, "Meiryo";
+	padding: 0 12px;
+}
+
+pre {
+	background-color: #f8f8f8;
+	border: 1px solid #cccccc;
+	border-radius: 3px;
+	overflow-x: auto;
+	white-space: pre-wrap;
+	overflow-wrap: break-word;
+}
+
+pre:not(.hljs) {
+	padding: 23px;
+	line-height: 19px;
+}
+
+blockquote {
+	background: rgba(127, 127, 127, 0.1);
+	border-color: rgba(0, 122, 204, 0.5);
+}
+
+.emoji {
+	height: 1.4em;
+}
+
+code {
+	font-size: 14px;
+	line-height: 19px;
+}
+
+/* for inline code */
+:not(pre):not(.hljs) > code {
+	color: #C9AE75; /* Change the old color so it seems less like an error */
+	font-size: inherit;
+}
+
+/* Page Break : use <div class="page"/> or <div class="page"></div> to insert page break
+-------------------------------------------------------- */
+.page {
+	page-break-after: always;
+}
+
+</style>
+
+<script src="https://unpkg.com/mermaid/dist/mermaid.min.js"></script>
+</head>
+<body>
+  <script>
+    mermaid.initialize({
+      startOnLoad: true,
+      theme: document.body.classList.contains('vscode-dark') || document.body.classList.contains('vscode-high-contrast')
+          ? 'dark'
+          : 'default'
+    });
+  </script>
+<h1 id="l2--quando-si-raggiunge-una-soglia-horner-e-bisezione">L2 – Quando si raggiunge una soglia? Horner e bisezione</h1>
+<p><strong>Informatica – Classe quinta, Liceo scientifico, opzione Scienze applicate</strong><br>
+<strong>Introduzione al laboratorio</strong></p>
+<h2 id="1-dal-consumo-energetico-alle-emissioni">1. Dal consumo energetico alle emissioni</h2>
+<p>Nel laboratorio precedente abbiamo confrontato consumi energetici e ragionato sulle incertezze dei dati. Se il nostro obiettivo è ridurre le emissioni di CO₂ associate al tragitto casa-scuola, confrontare soltanto l'energia consumata è sufficiente? Occorre considerare anche come viene prodotta l'energia e, nel confronto fra mezzi di trasporto, quante persone vengono trasportate.</p>
+<p>In questo laboratorio analizzeremo due problemi ambientali mediante programmi Python. Non cercheremo di ricostruire le leggi fisiche dei fenomeni: utilizzeremo modelli assegnati per esplorare scenari, individuare soglie e motivare decisioni.</p>
+<p>Lo scopo di questo laboratorio è comprendere che non stiamo imparando un algoritmo per risolvere un singolo problema, ma uno strumento informatico riutilizzabile per affrontare un'intera classe di problemi.</p>
+<h2 id="2-due-problemi-una-strategia-informatica">2. Due problemi, una strategia informatica</h2>
+<h3 id="mobilità-quanto-incidono-i-rallentamenti">Mobilità: quanto incidono i rallentamenti?</h3>
+<p>Due automobili dello stesso tipo percorrono cinque chilometri. Una procede in modo regolare, l'altra rallenta e accelera più volte. La distanza e la velocità massima sono identiche, ma la durata del viaggio può essere diversa.</p>
+<ul>
+<li>Le emissioni complessive saranno necessariamente uguali?</li>
+<li>Quanto devono essere ampi i rallentamenti perché le emissioni aumentino di una percentuale assegnata?</li>
+<li>Che cosa cambia se modifichiamo il numero dei rallentamenti?</li>
+</ul>
+<p>Nel Colab base utilizzeremo un modello che stima le emissioni istantanee a partire da velocità e accelerazione. Un simulatore fornito permetterà di calcolare le emissioni dell'intero tragitto.</p>
+<h3 id="riscaldamento-spegnere-conviene-sempre">Riscaldamento: spegnere conviene sempre?</h3>
+<p>Un ambiente è utilizzato dalle 8 alle 16 e deve essere mantenuto alla stessa temperatura durante queste ore. Possiamo riscaldarlo continuamente oppure spegnere l'impianto durante le ore di inutilizzo e riaccenderlo in anticipo.</p>
+<ul>
+<li>Quale strategia produce meno emissioni con una caldaia? E con una pompa di calore?</li>
+<li>Esistono condizioni in cui la conclusione cambia?</li>
+<li>Quali grandezze conviene mantenere uguali per rendere significativo il confronto?</li>
+</ul>
+<p>Nel Colab sfida avrai a disposizione un simulatore termico e relazioni per stimare i consumi e le emissioni. Dovrai scegliere come utilizzarli e motivare le tue conclusioni.</p>
+<h2 id="3-il-problema-informatico-comune">3. Il problema informatico comune</h2>
+<p>In entrambi i casi un programma deve valutare una funzione molte volte e, in alcuni casi, individuare il valore di una variabile che permette di raggiungere un obiettivo.</p>
+<p>Studieremo due strumenti complementari:</p>
+<ul>
+<li><strong>Horner</strong>, per valutare polinomi riducendo il numero di operazioni aritmetiche;</li>
+<li><strong>bisezione</strong>, per approssimare uno zero di una funzione quando sono soddisfatte determinate condizioni.</li>
+</ul>
+<p>Il compito non consiste soltanto nell'eseguire gli algoritmi. Occorre decidere quali parametri variare, quali mantenere fissi, quale metodo applicare e come verificare il risultato.</p>
+<h2 id="4-che-cosa-dovrai-saper-fare">4. Che cosa dovrai saper fare</h2>
+<p>Al termine del laboratorio dovrai saper:</p>
+<ul>
+<li>distinguere valutazione di una funzione e ricerca di un'incognita;</li>
+<li>applicare Horner e confrontarlo con la valutazione diretta;</li>
+<li>formulare un problema di ricerca degli zeri e motivare la scelta della bisezione;</li>
+<li>scegliere scenari, intervalli e tolleranze coerenti con il problema;</li>
+<li>riutilizzare funzioni Python in contesti differenti;</li>
+<li>verificare i risultati e interpretarne il significato, riconoscendo i limiti del modello.</li>
+</ul>
+<h2 id="5-prerequisiti-e-strumenti">5. Prerequisiti e strumenti</h2>
+<p>Sono sufficienti funzioni, liste, cicli, condizioni e grafici semplici in Python, oltre ai concetti di funzione, polinomio, intervallo e zero di una funzione. Non sono richieste equazioni differenziali o conoscenze specialistiche sui veicoli e sugli impianti termici.</p>
+<p>Lavoreremo in Google Colab. I dati degli scenari sono sintetici e già disponibili nei notebook; non occorre raccogliere dati personali o domestici. I modelli sono strumenti di stima, non misure di automobili o edifici reali.</p>
+<h2 id="6-percorso-di-lavoro">6. Percorso di lavoro</h2>
+<table>
+<thead>
+<tr>
+<th>Fase</th>
+<th>Attività</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Introduzione e teoria base</td>
+<td>Presentazione, esempi e criteri di scelta</td>
+</tr>
+<tr>
+<td>Colab base</td>
+<td>Mobilità: applicazione guidata</td>
+</tr>
+<tr>
+<td>Colab sfida A</td>
+<td>Confronto delle strategie; salvataggio</td>
+</tr>
+<tr>
+<td>Colab sfida B</td>
+<td>Ripresa, soglia e scenario alternativo</td>
+</tr>
+</tbody>
+</table>
+<p>L'approfondimento facoltativo introduce Horner multivariato, Newton e il confronto tra algoritmi e parametrizzazioni.</p>
+<h2 id="7-che-cosa-consegnare">7. Che cosa consegnare</h2>
+<p>Completa i tre notebook obbligatori (base, sfida A e sfida B), mantenendo visibili codice, risultati, grafici e risposte alle domande. Per ciascun problema documenta l'obiettivo, le scelte effettuate, il metodo utilizzato, le verifiche e le conclusioni. Nella sfida analizza anche uno scenario alternativo motivato.</p>
+<p>Salva ogni notebook completato: nella lezione successiva recupera le funzioni dal file salvato, non dalla sessione precedente.</p>
+<p>Un risultato numerico senza spiegazione non è sufficiente: una conclusione deve essere sostenuta dai calcoli e riferita alle condizioni in cui sono stati ottenuti.</p>
+<h2 id="8-domande-per-iniziare">8. Domande per iniziare</h2>
+<ol>
+<li>Due auto che percorrono la stessa distanza, che raggiungono la stessa velocità massima, producono necessariamente le stesse emissioni?</li>
+<li>Spegnere il riscaldamento quando un ambiente è inutilizzato conviene sempre?</li>
+<li>Come individueresti il valore di un parametro oltre il quale cambia una conclusione, in cui si confrontano scenari differenti?</li>
+<li>È possibile utilizzare lo stesso algoritmo per risolvere problemi apparentemente molto differenti?</li>
+</ol>
+
+</body>
+</html>
