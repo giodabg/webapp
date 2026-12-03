@@ -63,7 +63,7 @@ p = ((2*x - 3)*x + 4)*x - 5
 
 Per `x = 2`:
 
-| Passaggio | Operazione | Accumulatore |
+| Passaggio | Operazione | Risultato p |
 |---|---|---:|
 | Inizializzazione | coefficiente di grado massimo | 2 |
 | 1 | 2 · 2 − 3 | 1 |
